@@ -172,7 +172,7 @@ build {
   }
 
   # Cached golden bases can predate security fixes. Refresh packages before
-  # capturing the final AMI; the launched-image tests verify the running kernel.
+  # capturing the final AMI.
   provisioner "shell" {
     environment_vars = ["OS_DISTRO=${var.os_distro}"]
     inline           = ["bash -euc 'source /tmp/distro.sh; pkg_update'"]
