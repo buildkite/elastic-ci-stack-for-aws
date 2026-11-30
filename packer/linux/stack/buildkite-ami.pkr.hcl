@@ -171,6 +171,14 @@ build {
     source      = "../shared/scripts/distro.sh"
   }
 
+  # Cached golden bases can predate security fixes. Refresh packages before
+  # capturing the final AMI; the launched-image tests verify the running kernel.
+  provisioner "shell" {
+    environment_vars = ["OS_DISTRO=${var.os_distro}"]
+    inline           = ["bash -euc 'source /tmp/distro.sh; pkg_update'"]
+    remote_folder    = "/var/tmp"
+  }
+
   provisioner "shell" {
     environment_vars = ["OS_DISTRO=${var.os_distro}"]
     script           = "scripts/configure-cloudwatch-agent.sh"

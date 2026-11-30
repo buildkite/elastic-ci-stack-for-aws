@@ -14,7 +14,12 @@ amazonlinux2023)
   CW_SYSLOG_PATH="/var/log/messages"
   CW_AUTHLOG_PATH="/var/log/secure"
 
-  pkg_update() { sudo dnf update -yq; }
+  pkg_update() {
+    sudo dnf update -yq
+    # AL2023 source AMIs (notably CIS) are release-locked. Fetch kernel fixes
+    # from the current repository without switching the installed kernel branch.
+    sudo dnf --releasever=latest upgrade -yq 'kernel*'
+  }
   pkg_install() { sudo dnf install -yq "$@"; }
   pkg_install_local() { sudo dnf install -y "$@"; }
   pkg_clean() { sudo dnf clean all; }
