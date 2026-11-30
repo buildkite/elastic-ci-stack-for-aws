@@ -255,6 +255,7 @@ steps:
           - aws --version
           - jq --version
           - git --version
+          - .buildkite/steps/check-kernel.sh amazonlinux2023
           - sudo goss validate --format documentation
           - .buildkite/steps/save-security-fixes.sh linux amd64
         timeout_in_minutes: 5
@@ -316,6 +317,7 @@ steps:
           - aws --version
           - jq --version
           - git --version
+          - .buildkite/steps/check-kernel.sh amazonlinux2023
           - sudo goss validate --format documentation
           - .buildkite/steps/save-security-fixes.sh linux arm64
         retry: { automatic: { limit: 3 } }
@@ -382,6 +384,7 @@ steps:
           - aws --version
           - jq --version
           - git --version
+          - .buildkite/steps/check-kernel.sh ubuntu2404
           - sudo goss -g goss.ubuntu2404.yaml validate --format documentation
         retry: { automatic: { limit: 3 } }
         timeout_in_minutes: 5
@@ -446,6 +449,7 @@ steps:
           - aws --version
           - jq --version
           - git --version
+          - .buildkite/steps/check-kernel.sh ubuntu2404
           - sudo goss -g goss.ubuntu2404.yaml validate --format documentation
         retry: { automatic: { limit: 3 } }
         timeout_in_minutes: 5
@@ -509,6 +513,7 @@ steps:
           - aws --version
           - jq --version
           - git --version
+          - .buildkite/steps/check-kernel.sh amazonlinux2023
           - sudo goss validate --format documentation
         timeout_in_minutes: 5
         retry: { automatic: { limit: 3 } }
