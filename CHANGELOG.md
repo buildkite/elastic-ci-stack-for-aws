@@ -4,6 +4,38 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v7.16.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.16.0) (2026-11-30)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.15.0...v7.16.0)
+
+### Security
+- Amazon Linux 2023 booted kernels: AMD64 `6.12.115-140.213.amzn2023.x86_64`; ARM64 `6.12.115-140.213.amzn2023.aarch64`. Packages and fixed CVEs: [AMD64](https://s3.amazonaws.com/buildkite-aws-stack/v7.16.0/security-fixes-linux-amd64.txt), [ARM64](https://s3.amazonaws.com/buildkite-aws-stack/v7.16.0/security-fixes-linux-arm64.txt).
+  <details><summary>3 CVEs newly listed since v7.15.0</summary>
+
+  - [CVE-2026-99362](https://explore.alas.aws.amazon.com/CVE-2026-99362.html)
+  - [CVE-2026-99425](https://explore.alas.aws.amazon.com/CVE-2026-99425.html)
+  - [CVE-2026-99676](https://explore.alas.aws.amazon.com/CVE-2026-99676.html)
+
+  </details>
+
+### Changed
+- Update Buildkite Agent from v4.13.0 to v4.14.0 on Linux and Windows [#2033](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2033) (@renovate[bot])
+
+<details>
+<summary><h3>Agent Changelog (v4.14.0)</h3></summary>
+
+### [v4.14.0](https://github.com/buildkite/agent/releases/tag/v4.14.0)
+
+#### What's Changed
+##### ✨ Added
+* Support cluster-managed OpenTelemetry job-log export by @CerealBoy in https://github.com/buildkite/agent/pull/4555
+
+##### 🐛 Fixed
+* Fix intermittent `operation not permitted` errors when starting job processes under a PTY by @jamiemonserrate in https://github.com/buildkite/agent/pull/4703
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.13.0...v4.14.0
+
+</details>
+
 ## [v7.15.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.15.0) (2026-11-27)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.14.0...v7.15.0)
 
