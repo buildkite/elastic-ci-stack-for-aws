@@ -48,6 +48,12 @@ variable "is_released" {
   default = false
 }
 
+variable "channel" {
+  type        = string
+  default     = "branch"
+  description = "Which kind of build made the AMI: release, main, or branch."
+}
+
 # Optional override for building from a pre-baked “golden base” AMI
 variable "base_ami_id" {
   type    = string
@@ -133,6 +139,7 @@ source "amazon-ebs" "elastic-ci-stack" {
     BuildNumber  = var.build_number
     AgentVersion = var.agent_version
     IsReleased   = var.is_released
+    Channel      = var.channel
     SourceAMIID  = var.base_ami_id
   }
 }
