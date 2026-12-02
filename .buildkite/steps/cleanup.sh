@@ -33,9 +33,9 @@ echo "--- Cleaning up test managed secrets and logging buckets"
 buckets="$(aws s3api list-buckets \
   --output text \
   --query "$(printf 'Buckets[?CreationDate<`%s`].[Name]' "$cutoff_date")")" || {
-  buckets=""
-  failed=1
-}
+    buckets=""
+    failed=1
+  }
 for bucket in $buckets; do
   if [[ "$bucket" =~ ^buildkite-aws-stack-test-.*-(managedsecretsbucket|managedsecretsloggingbuc)[[:alnum:]-]*$ ]]; then
     delete_resource aws s3 rb "s3://${bucket}" --force || failed=1
@@ -49,9 +49,9 @@ log_groups="$(aws logs describe-log-groups \
   --log-group-name-prefix "/aws/lambda/buildkite-aws-stack-test-" \
   --query "$(printf 'logGroups[?creationTime<`%s`].[logGroupName]' "$cutoff_date_milli")" \
   --output text)" || {
-  log_groups=""
-  failed=1
-}
+    log_groups=""
+    failed=1
+  }
 for log_group in $log_groups; do
   delete_resource aws logs delete-log-group --log-group-name "$log_group" || failed=1
 done
