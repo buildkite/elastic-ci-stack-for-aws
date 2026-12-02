@@ -85,7 +85,7 @@ clear_release_tags() {
     --region "$region" \
     --image-ids "$image_id" \
     --output text \
-    --query 'Images[0].Tags[?starts_with(Key, `Version:`) || (Key == `IsReleased` && Value == `true`)].Key')
+    --query 'Images[0].Tags[?starts_with(Key, `Version:`) || (Key == `IsReleased` && Value == `"true"`)].Key')
   if [[ -z $keys || $keys == None ]]; then
     return 0
   fi
