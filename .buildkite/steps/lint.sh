@@ -20,6 +20,10 @@ tests/linux/test-stop-agent-gracefully.sh
 docker run --rm -v "$PWD:/src:ro" -w /src python:3.12-bookworm \
   python3 -m unittest discover -s tests/trust -v
 
-# No AWS calls: the copy script runs against a stubbed aws CLI.
+# No AWS calls: the copy script runs against a stubbed aws CLI. It needs jq.
 docker run --rm -v "$PWD:/src:ro" -w /src python:3.12-bookworm \
-  python3 -m unittest discover -s tests/cloudformation -v
+  sh -ec '
+    apt-get update -qq
+    apt-get install -y --no-install-recommends jq
+    python3 -m unittest discover -s tests/cloudformation -v
+  '
