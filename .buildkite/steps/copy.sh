@@ -9,9 +9,10 @@ copy_ami_to_region() {
   local source_region="$2"
   local destination_image_region="$3"
   local destination_image_name="$4"
+  local tag_specifications="$5"
 
   aws ec2 copy-image \
-    --copy-image-tags \
+    --tag-specifications "$tag_specifications" \
     --source-image-id "$source_image_id" \
     --source-region "$source_region" \
     --name "$destination_image_name" \
@@ -60,47 +61,57 @@ make_ami_public() {
     --launch-permission '{"Add": [{"Group": "all"}]}'
 }
 
+get_snapshot_ids() {
+  local image_id="$1"
+  local region="$2"
+  local snapshot_ids
+
+  snapshot_ids=$(aws ec2 describe-images \
+    --region "$region" \
+    --image-ids "$image_id" \
+    --output text \
+    --query 'Images[0].BlockDeviceMappings[].Ebs.SnapshotId')
+  if [[ $snapshot_ids != None ]]; then
+    echo "$snapshot_ids"
+  fi
+}
+
+# Tags an AMI and the EBS snapshots behind it
 tag-ami() {
   local image_id="$1"
   local region="$2"
   local tag_key="$3"
   local tag_value="$4"
+  local snapshot_ids=()
 
+  read -r -a snapshot_ids <<<"$(get_snapshot_ids "$image_id" "$region")"
   aws ec2 create-tags \
     --region "$region" \
-    --resources "$image_id" \
+    --resources "$image_id" "${snapshot_ids[@]}" \
     --tags "Key=$tag_key,Value=$tag_value"
 }
 
-# Copies inherit their source's tags. When a build that isn't a release copies
-# an AMI a release already tagged, drop the release tags from the new copy.
-clear_release_tags() {
+# Tags for the copies of an AMI, applied to each new AMI and its snapshots as
+# copy-image creates them (--copy-image-tags would skip the snapshots). Copies
+# get the source's tags. When a build that isn't a release copies an AMI a
+# release already tagged, its Version:* tags are left off and IsReleased and
+# Channel describe this build.
+copy_tag_specifications() {
   local image_id="$1"
   local region="$2"
-  local keys key
-  local version_tags=()
 
-  # shellcheck disable=SC2016 # backticks are JMESPath literals
-  keys=$(aws ec2 describe-images \
+  aws ec2 describe-images \
     --region "$region" \
     --image-ids "$image_id" \
-    --output text \
-    --query 'Images[0].Tags[?starts_with(Key, `Version:`) || (Key == `IsReleased` && Value == `"true"`)].Key')
-  if [[ -z $keys || $keys == None ]]; then
-    return 0
-  fi
-
-  echo "Clearing release tags from ${image_id} (${region}): ${keys}" >&2
-  for key in $keys; do
-    if [[ $key == Version:* ]]; then
-      version_tags+=("Key=$key")
-    fi
-  done
-  if [[ ${#version_tags[@]} -gt 0 ]]; then
-    aws ec2 delete-tags --region "$region" --resources "$image_id" --tags "${version_tags[@]}"
-  fi
-  aws ec2 create-tags --region "$region" --resources "$image_id" \
-    --tags Key=IsReleased,Value=false "Key=Channel,Value=$channel"
+    --output json \
+    --query 'Images[0].Tags' \
+    | jq -c --arg release_build "$release_build" --arg channel "$channel" '
+      (. // [])
+      | if $release_build == "true" then . else
+          map(select((.Key | startswith("Version:")) or .Key == "IsReleased" or .Key == "Channel" | not))
+            + [{Key: "IsReleased", Value: "false"}, {Key: "Channel", Value: $channel}]
+        end
+      | [{ResourceType: "image", Tags: .}, {ResourceType: "snapshot", Tags: .}]'
 }
 
 if [[ -z "${BUILDKITE_AWS_STACK_BUCKET}" ]]; then
@@ -233,36 +244,42 @@ echo "--- Copying images to other regions"
 
 # Get the image names to copy to other regions
 linux_amd64_source_image_name=$(get_image_name "$linux_amd64_source_image_id" "$source_region")
+linux_amd64_tag_specifications=$(copy_tag_specifications "$linux_amd64_source_image_id" "$source_region")
 linux_arm64_source_image_name=$(get_image_name "$linux_arm64_source_image_id" "$source_region")
+linux_arm64_tag_specifications=$(copy_tag_specifications "$linux_arm64_source_image_id" "$source_region")
 windows_amd64_source_image_name=$(get_image_name "$windows_amd64_source_image_id" "$source_region")
+windows_amd64_tag_specifications=$(copy_tag_specifications "$windows_amd64_source_image_id" "$source_region")
 ubuntu2404_amd64_source_image_name=$(get_image_name "$ubuntu2404_amd64_source_image_id" "$source_region")
+ubuntu2404_amd64_tag_specifications=$(copy_tag_specifications "$ubuntu2404_amd64_source_image_id" "$source_region")
 ubuntu2404_arm64_source_image_name=$(get_image_name "$ubuntu2404_arm64_source_image_id" "$source_region")
+ubuntu2404_arm64_tag_specifications=$(copy_tag_specifications "$ubuntu2404_arm64_source_image_id" "$source_region")
 if [[ -n "$windows2025_amd64_source_image_id" ]]; then
   windows2025_amd64_source_image_name=$(get_image_name "$windows2025_amd64_source_image_id" "$source_region")
+  windows2025_amd64_tag_specifications=$(copy_tag_specifications "$windows2025_amd64_source_image_id" "$source_region")
 fi
 
 # Copy to all other regions
 for region in "${ALL_REGIONS[@]}"; do
   if [[ $region != "$source_region" ]]; then
     echo "--- :linux: Copying Linux AMD64 $linux_amd64_source_image_id to $region" >&2
-    IMAGES+=("$(copy_ami_to_region "$linux_amd64_source_image_id" "$source_region" "$region" "${linux_amd64_source_image_name}-${region}")")
+    IMAGES+=("$(copy_ami_to_region "$linux_amd64_source_image_id" "$source_region" "$region" "${linux_amd64_source_image_name}-${region}" "$linux_amd64_tag_specifications")")
 
     echo "--- :linux: Copying Linux ARM64 $linux_arm64_source_image_id to $region" >&2
-    IMAGES+=("$(copy_ami_to_region "$linux_arm64_source_image_id" "$source_region" "$region" "${linux_arm64_source_image_name}-${region}")")
+    IMAGES+=("$(copy_ami_to_region "$linux_arm64_source_image_id" "$source_region" "$region" "${linux_arm64_source_image_name}-${region}" "$linux_arm64_tag_specifications")")
 
     echo "--- :windows: Copying Windows AMD64 $windows_amd64_source_image_id to $region" >&2
-    IMAGES+=("$(copy_ami_to_region "$windows_amd64_source_image_id" "$source_region" "$region" "${windows_amd64_source_image_name}-${region}")")
+    IMAGES+=("$(copy_ami_to_region "$windows_amd64_source_image_id" "$source_region" "$region" "${windows_amd64_source_image_name}-${region}" "$windows_amd64_tag_specifications")")
 
     echo "--- :ubuntu: Copying Ubuntu AMD64 $ubuntu2404_amd64_source_image_id to $region" >&2
-    IMAGES+=("$(copy_ami_to_region "$ubuntu2404_amd64_source_image_id" "$source_region" "$region" "${ubuntu2404_amd64_source_image_name}-${region}")")
+    IMAGES+=("$(copy_ami_to_region "$ubuntu2404_amd64_source_image_id" "$source_region" "$region" "${ubuntu2404_amd64_source_image_name}-${region}" "$ubuntu2404_amd64_tag_specifications")")
 
     echo "--- :ubuntu: Copying Ubuntu ARM64 $ubuntu2404_arm64_source_image_id to $region" >&2
-    IMAGES+=("$(copy_ami_to_region "$ubuntu2404_arm64_source_image_id" "$source_region" "$region" "${ubuntu2404_arm64_source_image_name}-${region}")")
+    IMAGES+=("$(copy_ami_to_region "$ubuntu2404_arm64_source_image_id" "$source_region" "$region" "${ubuntu2404_arm64_source_image_name}-${region}" "$ubuntu2404_arm64_tag_specifications")")
 
     # Each region takes six IMAGES slots; the Windows 2025 slot is empty when it was not built
     if [[ -n "$windows2025_amd64_source_image_id" ]]; then
       echo "--- :windows: Copying Windows 2025 AMD64 $windows2025_amd64_source_image_id to $region" >&2
-      IMAGES+=("$(copy_ami_to_region "$windows2025_amd64_source_image_id" "$source_region" "$region" "${windows2025_amd64_source_image_name}-${region}")")
+      IMAGES+=("$(copy_ami_to_region "$windows2025_amd64_source_image_id" "$source_region" "$region" "${windows2025_amd64_source_image_name}-${region}" "$windows2025_amd64_tag_specifications")")
     else
       IMAGES+=("")
     fi
@@ -292,9 +309,6 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the linux AMI public if it's not the source image
   if [[ $linux_amd64_image_id != "$linux_amd64_source_image_id" ]]; then
     echo ":linux: Making Linux AMD64 ${linux_amd64_image_id} public" >&2
-    if [[ $release_build != true ]]; then
-      clear_release_tags "$linux_amd64_image_id" "$region"
-    fi
     make_ami_public "$linux_amd64_image_id" "$region"
   fi
 
@@ -303,9 +317,6 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the linux ARM AMI public if it's not the source image
   if [[ $linux_arm64_image_id != "$linux_arm64_source_image_id" ]]; then
     echo ":linux: Making Linux ARM64 ${linux_arm64_image_id} public" >&2
-    if [[ $release_build != true ]]; then
-      clear_release_tags "$linux_arm64_image_id" "$region"
-    fi
     make_ami_public "$linux_arm64_image_id" "$region"
   fi
 
@@ -314,9 +325,6 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the windows AMI public if it's not the source image
   if [[ $windows_amd64_image_id != "$windows_amd64_source_image_id" ]]; then
     echo ":windows: Making Windows AMD64 ${windows_amd64_image_id} public" >&2
-    if [[ $release_build != true ]]; then
-      clear_release_tags "$windows_amd64_image_id" "$region"
-    fi
     make_ami_public "$windows_amd64_image_id" "$region"
   fi
 
@@ -325,9 +333,6 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the ubuntu AMI public if it's not the source image
   if [[ $ubuntu2404_amd64_image_id != "$ubuntu2404_amd64_source_image_id" ]]; then
     echo ":ubuntu: Making Ubuntu AMD64 ${ubuntu2404_amd64_image_id} public" >&2
-    if [[ $release_build != true ]]; then
-      clear_release_tags "$ubuntu2404_amd64_image_id" "$region"
-    fi
     make_ami_public "$ubuntu2404_amd64_image_id" "$region"
   fi
 
@@ -336,9 +341,6 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the ubuntu ARM AMI public if it's not the source image
   if [[ $ubuntu2404_arm64_image_id != "$ubuntu2404_arm64_source_image_id" ]]; then
     echo ":ubuntu: Making Ubuntu ARM64 ${ubuntu2404_arm64_image_id} public" >&2
-    if [[ $release_build != true ]]; then
-      clear_release_tags "$ubuntu2404_arm64_image_id" "$region"
-    fi
     make_ami_public "$ubuntu2404_arm64_image_id" "$region"
   fi
 
@@ -348,9 +350,6 @@ for region in "${ALL_REGIONS[@]}"; do
     # Make the windows 2025 AMI public if it's not the source image
     if [[ $windows2025_amd64_image_id != "$windows2025_amd64_source_image_id" ]]; then
       echo ":windows: Making Windows 2025 AMD64 ${windows2025_amd64_image_id} public" >&2
-      if [[ $release_build != true ]]; then
-        clear_release_tags "$windows2025_amd64_image_id" "$region"
-      fi
       make_ami_public "$windows2025_amd64_image_id" "$region"
     fi
   fi
