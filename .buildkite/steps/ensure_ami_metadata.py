@@ -6,7 +6,7 @@ This script checks if the packer build step set AMI metadata. If not,
 it fetches the AMI ID from a fallback source. For standard builds, the
 fallback is the v6 branch CloudFormation template on S3, so v6 tests run
 Agent v3 AMIs rather than main's Agent v4 ones. For CIS builds, the
-fallback is the latest CIS stack AMI output file on S3 (since CIS AMIs
+fallback is the latest v6 CIS stack AMI output file on S3 (since CIS AMIs
 are private and not published in the CloudFormation template).
 
 This allows launch/test/delete steps to use a broader if_changed scope
@@ -130,7 +130,7 @@ def fetch_ami_from_s3(os_type: str, arch: str, region: str, variant: str) -> str
     if not bucket:
         raise RuntimeError("BUILDKITE_AWS_STACK_BUCKET environment variable not set")
 
-    s3_key = f"packer-{os_type}-{arch}-{variant}-latest.output"
+    s3_key = f"packer-{os_type}-{arch}-{variant}-v6-latest.output"
     s3_path = f"s3://{bucket}/{s3_key}"
     local_path = f"/tmp/{s3_key}"
 
@@ -146,7 +146,7 @@ def fetch_ami_from_s3(os_type: str, arch: str, region: str, variant: str) -> str
     except subprocess.CalledProcessError as e:
         raise RuntimeError(
             f"Failed to download {s3_path}: {e.stderr}. "
-            f"Has a {variant} build completed on main branch?"
+            f"Has a {variant} build completed on the v6 branch?"
         ) from e
 
     try:
