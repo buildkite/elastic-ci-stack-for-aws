@@ -282,7 +282,7 @@ instead, set the `LinuxDistribution` parameter to `ubuntu2404`.
 
 ### Buildkite Agent
 
-The Elastic CI Stack template [published from the main branch](https://s3.amazonaws.com/buildkite-aws-stack/latest/aws-stack.yml)
+The [latest released](https://s3.amazonaws.com/buildkite-aws-stack/latest/aws-stack.yml) Elastic CI Stack template
 tracks the latest Buildkite Agent release.
 
 You may wish to preview any updates to your stack from this template

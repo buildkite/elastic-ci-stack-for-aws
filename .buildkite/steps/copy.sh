@@ -72,6 +72,37 @@ tag-ami() {
     --tags "Key=$tag_key,Value=$tag_value"
 }
 
+# Copies inherit their source's tags. When a build that isn't a release copies
+# an AMI a release already tagged, drop the release tags from the new copy.
+clear_release_tags() {
+  local image_id="$1"
+  local region="$2"
+  local keys key
+  local version_tags=()
+
+  # shellcheck disable=SC2016 # backticks are JMESPath literals
+  keys=$(aws ec2 describe-images \
+    --region "$region" \
+    --image-ids "$image_id" \
+    --output text \
+    --query 'Images[0].Tags[?starts_with(Key, `Version:`) || (Key == `IsReleased` && Value == `"true"`)].Key')
+  if [[ -z $keys || $keys == None ]]; then
+    return 0
+  fi
+
+  echo "Clearing release tags from ${image_id} (${region}): ${keys}" >&2
+  for key in $keys; do
+    if [[ $key == Version:* ]]; then
+      version_tags+=("Key=$key")
+    fi
+  done
+  if [[ ${#version_tags[@]} -gt 0 ]]; then
+    aws ec2 delete-tags --region "$region" --resources "$image_id" --tags "${version_tags[@]}"
+  fi
+  aws ec2 create-tags --region "$region" --resources "$image_id" \
+    --tags Key=IsReleased,Value=false "Key=Channel,Value=$channel"
+}
+
 if [[ -z "${BUILDKITE_AWS_STACK_BUCKET}" ]]; then
   echo "Must set an s3 bucket in BUILDKITE_AWS_STACK_BUCKET for temporary files"
   exit 1
@@ -136,13 +167,26 @@ EOF
   exit 0
 fi
 
+# Only GitHub release (tag) builds, or a release rebuild with TAG_IS_RELEASED,
+# are releases. Main builds are published too, but aren't releases.
+release_build=false
+channel=branch
+if [[ -n ${BUILDKITE_TAG:-} && $BUILDKITE_TAG == "$BUILDKITE_BRANCH" ]] || [[ ${TAG_IS_RELEASED:-false} == true ]]; then
+  release_build=true
+  channel=release
+elif [[ $BUILDKITE_BRANCH == main ]]; then
+  channel=main
+fi
+
 echo "--- Tagging AMIs as released"
-if [[ $BUILDKITE_BRANCH == main || $BUILDKITE_TAG == "$BUILDKITE_BRANCH" || ${TAG_IS_RELEASED:-false} == true ]]; then
-  tag-ami "$linux_amd64_source_image_id" "$source_region" IsReleased true
-  tag-ami "$linux_arm64_source_image_id" "$source_region" IsReleased true
-  tag-ami "$windows_amd64_source_image_id" "$source_region" IsReleased true
-  tag-ami "$ubuntu2404_amd64_source_image_id" "$source_region" IsReleased true
-  tag-ami "$ubuntu2404_arm64_source_image_id" "$source_region" IsReleased true
+if [[ $release_build == true ]]; then
+  for image_id in "$linux_amd64_source_image_id" "$linux_arm64_source_image_id" "$windows_amd64_source_image_id" \
+    "$ubuntu2404_amd64_source_image_id" "$ubuntu2404_arm64_source_image_id"; do
+    if [[ -n "$image_id" ]]; then
+      tag-ami "$image_id" "$source_region" IsReleased true
+      tag-ami "$image_id" "$source_region" Channel release
+    fi
+  done
 fi
 
 echo "--- Tagging elastic ci stack release version"
@@ -225,6 +269,9 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the linux AMI public if it's not the source image
   if [[ $linux_amd64_image_id != "$linux_amd64_source_image_id" ]]; then
     echo ":linux: Making Linux AMD64 ${linux_amd64_image_id} public" >&2
+    if [[ $release_build != true ]]; then
+      clear_release_tags "$linux_amd64_image_id" "$region"
+    fi
     make_ami_public "$linux_amd64_image_id" "$region"
   fi
 
@@ -233,6 +280,9 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the linux ARM AMI public if it's not the source image
   if [[ $linux_arm64_image_id != "$linux_arm64_source_image_id" ]]; then
     echo ":linux: Making Linux ARM64 ${linux_arm64_image_id} public" >&2
+    if [[ $release_build != true ]]; then
+      clear_release_tags "$linux_arm64_image_id" "$region"
+    fi
     make_ami_public "$linux_arm64_image_id" "$region"
   fi
 
@@ -241,6 +291,9 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the windows AMI public if it's not the source image
   if [[ $windows_amd64_image_id != "$windows_amd64_source_image_id" ]]; then
     echo ":windows: Making Windows AMD64 ${windows_amd64_image_id} public" >&2
+    if [[ $release_build != true ]]; then
+      clear_release_tags "$windows_amd64_image_id" "$region"
+    fi
     make_ami_public "$windows_amd64_image_id" "$region"
   fi
 
@@ -249,6 +302,9 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the ubuntu AMI public if it's not the source image
   if [[ $ubuntu2404_amd64_image_id != "$ubuntu2404_amd64_source_image_id" ]]; then
     echo ":ubuntu: Making Ubuntu AMD64 ${ubuntu2404_amd64_image_id} public" >&2
+    if [[ $release_build != true ]]; then
+      clear_release_tags "$ubuntu2404_amd64_image_id" "$region"
+    fi
     make_ami_public "$ubuntu2404_amd64_image_id" "$region"
   fi
 
@@ -257,6 +313,9 @@ for region in "${ALL_REGIONS[@]}"; do
   # Make the ubuntu ARM AMI public if it's not the source image
   if [[ $ubuntu2404_arm64_image_id != "$ubuntu2404_arm64_source_image_id" ]]; then
     echo ":ubuntu: Making Ubuntu ARM64 ${ubuntu2404_arm64_image_id} public" >&2
+    if [[ $release_build != true ]]; then
+      clear_release_tags "$ubuntu2404_arm64_image_id" "$region"
+    fi
     make_ami_public "$ubuntu2404_arm64_image_id" "$region"
   fi
 

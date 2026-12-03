@@ -19,3 +19,7 @@ tests/linux/test-stop-agent-gracefully.sh
 # No network: validate committed certificate fixtures and configuration invariants.
 docker run --rm -v "$PWD:/src:ro" -w /src python:3.12-bookworm \
   python3 -m unittest discover -s tests/trust -v
+
+# No AWS calls: the copy script runs against a stubbed aws CLI.
+docker run --rm -v "$PWD:/src:ro" -w /src python:3.12-bookworm \
+  python3 -m unittest discover -s tests/cloudformation -v
