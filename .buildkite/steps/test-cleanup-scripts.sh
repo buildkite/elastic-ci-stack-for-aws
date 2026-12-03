@@ -1,6 +1,6 @@
 #!/bin/bash
-# Runs cleanup-packer.sh and cleanup.sh against a stub aws on PATH. The stub
-# answers only the calls the scripts should make; any other call fails the
+# Runs the cleanup scripts against stub aws and buildkite-agent on PATH. The stubs
+# answer only the calls the scripts should make; any other call fails the
 # test. Needs Bash 4.4+ and GNU date.
 set -euo pipefail
 
@@ -39,6 +39,7 @@ case "$*" in
 "logs describe-log-groups --log-group-name-prefix /aws/lambda/buildkite-aws-stack-test- "*) ;;
 "cloudformation describe-stacks --output text --query Stacks[?CreationTime<"*) printf '%b' "${STUB_STACKS:-}" ;;
 "cloudformation describe-stacks --output text --query Stacks[].[StackName]") printf '%b' "${STUB_LIVE_STACKS:-}" ;;
+"cloudformation describe-stacks --output text --query Stacks[?starts_with(StackName, 'buildkite-aws-stack-test-') && ends_with(StackName, '-10')].[StackName]") printf '%b' "${STUB_BUILD_STACKS:-}" ;;
 "cloudformation delete-stack --stack-name "*) ;;
 "cloudformation wait stack-delete-complete --stack-name "*) ;;
 *)
@@ -48,7 +49,12 @@ case "$*" in
   ;;
 esac
 EOF
-chmod +x "$work/bin/aws"
+cat >"$work/bin/buildkite-agent" <<'EOF'
+#!/bin/bash
+[[ "$*" == "meta-data get service-role-stack-name --default " ]] || exit 99
+echo buildkite-elastic-ci-stack-service-role-10
+EOF
+chmod +x "$work/bin/aws" "$work/bin/buildkite-agent"
 
 failures=0
 
@@ -155,6 +161,13 @@ done
 check "cleanup: Packer failure doesn't stop the rest, but fails the run" 1 cleanup.sh \
   STUB_STACKS="$stacks" STUB_FAIL='^ec2 describe-instances'
 expect_call '^cloudformation delete-stack --stack-name buildkite-elastic-ci-stack-service-role-10$'
+
+# --- delete-service-role-stack.sh ---------------------------------------------
+
+# A delete step can pass before a retry launches its stack.
+check "role: a live test stack from the build keeps its service role" 0 delete-service-role-stack.sh \
+  BUILDKITE_BUILD_NUMBER=10 STUB_BUILD_STACKS="buildkite-aws-stack-test-linux-amd64-cis-10\n"
+expect_no_call 'delete-stack|cloudformation wait'
 
 if [[ "$failures" -gt 0 ]]; then
   echo "${failures} check(s) failed"

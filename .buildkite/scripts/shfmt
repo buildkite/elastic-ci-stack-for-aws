@@ -4,4 +4,4 @@ set -Eeuo pipefail
 
 # Wrapper script for shfmt
 
-exec docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/mnt" -w /mnt mvdan/shfmt:v3-alpine "$@"
+exec docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/mnt" -w /mnt mvdan/shfmt:v3.15.0-alpine@sha256:101447230da2975c23fb57e8d047836af6e05b6cb31bd4adf0112aa0a617ea6f "$@"
