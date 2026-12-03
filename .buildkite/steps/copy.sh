@@ -70,7 +70,7 @@ get_snapshot_ids() {
     --region "$region" \
     --image-ids "$image_id" \
     --output text \
-    --query 'Images[0].BlockDeviceMappings[].Ebs.SnapshotId')
+    --query 'Images[0].BlockDeviceMappings[].Ebs.SnapshotId') || return
   if [[ $snapshot_ids != None ]]; then
     echo "$snapshot_ids"
   fi
@@ -82,9 +82,11 @@ tag-ami() {
   local region="$2"
   local tag_key="$3"
   local tag_value="$4"
+  local snapshot_ids_text
   local snapshot_ids=()
 
-  read -r -a snapshot_ids <<<"$(get_snapshot_ids "$image_id" "$region")"
+  snapshot_ids_text=$(get_snapshot_ids "$image_id" "$region")
+  read -r -a snapshot_ids <<<"$snapshot_ids_text"
   aws ec2 create-tags \
     --region "$region" \
     --resources "$image_id" "${snapshot_ids[@]}" \
