@@ -4,8 +4,9 @@ Ensure AMI metadata is set for Stack AMI builds.
 
 This script checks if the packer build step set AMI metadata. If not,
 it fetches the AMI ID from a fallback source. For standard builds, the
-fallback is the main branch CloudFormation template on S3. For CIS builds,
-the fallback is the latest CIS stack AMI output file on S3 (since CIS AMIs
+fallback is the v6 branch CloudFormation template on S3, so v6 tests run
+Agent v3 AMIs rather than main's Agent v4 ones. For CIS builds, the
+fallback is the latest v6 CIS stack AMI output file on S3 (since CIS AMIs
 are private and not published in the CloudFormation template).
 
 This allows launch/test/delete steps to use a broader if_changed scope
@@ -57,7 +58,7 @@ def set_metadata(key: str, value: str) -> None:
 
 def fetch_ami_from_template(os_type: str, arch: str, region: str) -> str:
     """
-    Fetch AMI ID from the main branch CloudFormation template.
+    Fetch AMI ID from the v6 branch CloudFormation template.
 
     Args:
         os_type: Operating system (linux or windows)
@@ -70,16 +71,16 @@ def fetch_ami_from_template(os_type: str, arch: str, region: str) -> str:
     Raises:
         RuntimeError: If AMI cannot be found
     """
-    template_url = "https://s3.amazonaws.com/buildkite-aws-stack/main/aws-stack.yml"
+    template_url = "https://s3.amazonaws.com/buildkite-aws-stack/v6/aws-stack.yml"
 
-    print(f"--- Fetching AMI ID from main branch template for {os_type}/{arch}")
+    print(f"--- Fetching AMI ID from v6 branch template for {os_type}/{arch}")
 
     try:
         with urllib.request.urlopen(template_url) as response:
             template_content = response.read().decode("utf-8")
     except Exception as e:
         raise RuntimeError(
-            f"Failed to download main branch template from {template_url}: {e}"
+            f"Failed to download v6 branch template from {template_url}: {e}"
         ) from e
 
     if os_type == "windows":
@@ -102,7 +103,7 @@ def fetch_ami_from_template(os_type: str, arch: str, region: str) -> str:
             return ami_id
 
     raise RuntimeError(
-        f"Could not find AMI ID for region {region}, os {os_type}, arch {arch} in main template"
+        f"Could not find AMI ID for region {region}, os {os_type}, arch {arch} in v6 template"
     )
 
 
@@ -129,7 +130,7 @@ def fetch_ami_from_s3(os_type: str, arch: str, region: str, variant: str) -> str
     if not bucket:
         raise RuntimeError("BUILDKITE_AWS_STACK_BUCKET environment variable not set")
 
-    s3_key = f"packer-{os_type}-{arch}-{variant}-latest.output"
+    s3_key = f"packer-{os_type}-{arch}-{variant}-v6-latest.output"
     s3_path = f"s3://{bucket}/{s3_key}"
     local_path = f"/tmp/{s3_key}"
 
@@ -145,7 +146,7 @@ def fetch_ami_from_s3(os_type: str, arch: str, region: str, variant: str) -> str
     except subprocess.CalledProcessError as e:
         raise RuntimeError(
             f"Failed to download {s3_path}: {e.stderr}. "
-            f"Has a {variant} build completed on main branch?"
+            f"Has a {variant} build completed on the v6 branch?"
         ) from e
 
     try:
