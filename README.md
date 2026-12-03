@@ -200,8 +200,10 @@ To deploy a published template without building a local template, set `TEMPLATE_
 
 ```bash
 make update-stack STACK_NAME=my-stack \
-  TEMPLATE_URL='https://s3.amazonaws.com/buildkite-aws-stack/main/aws-stack.yml'
+  TEMPLATE_URL='https://s3.amazonaws.com/buildkite-aws-stack/latest/aws-stack.yml'
 ```
+
+Templates under `main/` are built from unreleased commits on the main branch. Use them only for testing: their AMIs aren't kept like release AMIs and may be removed.
 
 If you need to build your own AMIs (because you've changed something in the
 `packer` directory), run `make packer` with AWS credentials in your shell environment.
@@ -369,7 +371,7 @@ instance runs both `ltsc2025` and `ltsc2022` container images with process isola
 
 ### Buildkite Agent
 
-The Elastic CI Stack template [published from the main branch](https://s3.amazonaws.com/buildkite-aws-stack/latest/aws-stack.yml)
+The [latest released](https://s3.amazonaws.com/buildkite-aws-stack/latest/aws-stack.yml) Elastic CI Stack template
 tracks the latest Buildkite Agent release.
 
 You may wish to preview any updates to your stack from this template
