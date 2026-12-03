@@ -50,8 +50,7 @@ agent_is_within_uptime_limit() {
   start_timestamp=$(sed -n 's/^ExecMainStartTimestampMonotonic=//p' <<<"$timestamps")
   exit_timestamp=$(sed -n 's/^ExecMainExitTimestampMonotonic=//p' <<<"$timestamps")
 
-  if [[ ! "$start_timestamp" =~ ^[0-9]+$ ||
-    ! "$exit_timestamp" =~ ^[0-9]+$ ]] \
+  if [[ ! "$start_timestamp" =~ ^[0-9]+$ || ! "$exit_timestamp" =~ ^[0-9]+$ ]] \
     || ((start_timestamp == 0 || exit_timestamp < start_timestamp)); then
     echo "Could not determine agent process uptime; replacing instance." >&2
     return 1
@@ -153,11 +152,11 @@ if termination_output=$(terminate "$region" "$instance_id" 2>&1); then
 # through to replacement. Instances that must be replaced do the same.
 # The Elastic CI scaler and lifecycled handler create this marker before stopping
 # the agent. These mandatory drains must replace the instance rather than restart it.
-elif [[ "${SERVICE_RESULT:-}" == "success" &&
-  "${BUILDKITE_TERMINATE_INSTANCE_AFTER_JOB:-false}" != "true" &&
-  ! -f /tmp/buildkite-agent-termination-marker &&
-  "$termination_output" == *"(ValidationError)"* &&
-  "$termination_output" == *"Currently, desiredSize equals minSize"* ]] \
+elif [[ "${SERVICE_RESULT:-}" == "success"
+  && "${BUILDKITE_TERMINATE_INSTANCE_AFTER_JOB:-false}" != "true"
+  && ! -f /tmp/buildkite-agent-termination-marker
+  && "$termination_output" == *"(ValidationError)"*
+  && "$termination_output" == *"Currently, desiredSize equals minSize"* ]] \
   && agent_is_within_uptime_limit; then
   printf '%s\n' "$termination_output" >&2
   echo "Auto Scaling group is at MinSize; keeping instance so systemd can restart the agent."
