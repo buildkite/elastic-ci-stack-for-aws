@@ -596,5 +596,10 @@ steps:
     # Publishing failures must not skip the safety net.
     allow_dependency_failure: true
     depends_on: "publish"
+    # Temporary: buildkite-aws-stack-test-linux-amd64-cis-7232 lost its service
+    # role and can't be deleted, so every run reports an AWS error. Remove once
+    # that stack is gone and roles are kept while their build's stacks live.
+    soft_fail:
+      - exit_status: 1
     plugins:
       - *aws_role_plugin
