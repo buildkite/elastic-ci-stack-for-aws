@@ -80,12 +80,17 @@ end
 
 one_year_ago = Time.now - (60 * 60 * 24 * 365)
 
-# Base images are only build inputs, so they are kept for less time. Stack builds launch
-# the latest base for their OS and arch, which keeps it "launched recently".
-base_retention_cutoff = Time.now - (60 * 60 * 24 * 90)
+# Base images and branch builds are kept for less time. Base images are only build inputs,
+# and stack builds launch the latest base for their OS and arch, which keeps it "launched
+# recently". Branch AMIs are for testing, and a recent launch keeps them.
+ninety_days_ago = Time.now - (60 * 60 * 24 * 90)
 
 def base_image?(image)
   image.name.start_with?("buildkite-base-")
+end
+
+def branch_image?(image)
+  image.tags.any? { |tag| tag.key == "Channel" && tag.value == "branch" }
 end
 
 # The base family is the name without its timestamp, such as "buildkite-base-linux-arm64".
@@ -148,7 +153,7 @@ all_images.each do |image|
     next
   end
 
-  retention_cutoff = base_image?(image) ? base_retention_cutoff : one_year_ago
+  retention_cutoff = base_image?(image) || branch_image?(image) ? ninety_days_ago : one_year_ago
 
   if DateTime.parse(image.creation_date).to_time >= retention_cutoff
     counters[:created_recently] += 1
