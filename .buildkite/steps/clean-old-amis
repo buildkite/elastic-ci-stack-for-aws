@@ -89,10 +89,14 @@ def base_image?(image)
 end
 
 # The base family is the name without its timestamp, such as "buildkite-base-linux-arm64".
-# The newest base in each family is always kept, in case no build has launched it lately.
+# The newest base in each family is kept, in case no build has launched it lately. A family
+# with no base created in the last year is retired, such as after a rename, so it gets no
+# such protection and ages out under the normal rules.
 newest_base_ids = all_images.select { |image| base_image?(image) }
   .group_by { |image| image.name.sub(/-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/, "") }
-  .values.map { |images| images.last.image_id }
+  .values.map(&:last)
+  .select { |image| DateTime.parse(image.creation_date).to_time >= one_year_ago }
+  .map(&:image_id)
 
 counters = {
   deleted: 0,
