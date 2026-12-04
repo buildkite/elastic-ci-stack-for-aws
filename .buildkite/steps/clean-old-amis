@@ -39,7 +39,8 @@ end
 all_images.select! { |image|
   image.name.start_with?("buildkite-stack-") ||        # The name we used until mid 2019
   image.name.start_with?("buildkite-stack-linux-") ||  # The name we used for linux amd64/arm64 from mid 2019
-  image.name.start_with?("buildkite-stack-windows-")   # The name we used for windows amd64 from mid 2019
+  image.name.start_with?("buildkite-stack-windows-") || # The name we used for windows amd64 from mid 2019
+  image.name.start_with?("buildkite-base-")             # Base images, the build input for stack AMIs, from mid 2025
 }
 
 # We'd like to process the images oldest to newest
@@ -79,15 +80,32 @@ end
 
 one_year_ago = Time.now - (60 * 60 * 24 * 365)
 
+# Base images are only build inputs, so they are kept for less time. Stack builds launch
+# the latest base for their OS and arch, which keeps it "launched recently".
+base_retention_cutoff = Time.now - (60 * 60 * 24 * 90)
+
+def base_image?(image)
+  image.name.start_with?("buildkite-base-")
+end
+
+# The base family is the name without its timestamp, such as "buildkite-base-linux-arm64".
+# The newest base in each family is always kept, in case no build has launched it lately.
+newest_base_ids = all_images.select { |image| base_image?(image) }
+  .group_by { |image| image.name.sub(/-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/, "") }
+  .values.map { |images| images.last.image_id }
+
 counters = {
   deleted: 0,
   checked: 0,
   public: 0,
   shared: 0,
+  newest_base: 0,
   created_recently: 0,
   launched_recently: 0,
   eligible_for_deletion: 0,
 }
+
+deleted_by_kind = Hash.new(0)
 
 # Time to get down to business.
 #
@@ -120,19 +138,28 @@ all_images.each do |image|
     end
   end
 
-  if DateTime.parse(image.creation_date).to_time >= one_year_ago
+  if newest_base_ids.include?(image.image_id)
+    counters[:newest_base] += 1
+    puts "- keep (newest base image for its OS and arch)\n\n"
+    next
+  end
+
+  retention_cutoff = base_image?(image) ? base_retention_cutoff : one_year_ago
+
+  if DateTime.parse(image.creation_date).to_time >= retention_cutoff
     counters[:created_recently] += 1
     puts "- keep (created recently)\n\n"
     next
   end
 
-  if image.last_launched_time && DateTime.parse(image.last_launched_time).to_time >= one_year_ago
+  if image.last_launched_time && DateTime.parse(image.last_launched_time).to_time >= retention_cutoff
     counters[:launched_recently] += 1
     puts "- keep (launched recently)\n\n"
     next
   end
 
-  if counters[:deleted] >= MAX_DELETIONS
+  # Stack and base images have separate caps, so the base backlog can't stall stack cleanup
+  if deleted_by_kind[base_image?(image)] >= MAX_DELETIONS
     counters[:eligible_for_deletion] += 1
     puts "- deletion candidate, but we've reached MAX_DELETIONS (#{MAX_DELETIONS})\n\n"
     next
@@ -140,6 +167,7 @@ all_images.each do |image|
 
   deregister_image(client, image, dry_run)
   counters[:deleted] += 1
+  deleted_by_kind[base_image?(image)] += 1
 
   puts
   puts
@@ -149,9 +177,9 @@ end
 operation = (dry_run ? "Dry run" : "Cleanup")
 summary = %Q[## #{operation} complete for `#{region}`
 
-| Checked | Deregistered | Eligible for deregistration | Shared publicly | Shared privately | Created recently | Launched recently |
-|:-------:|:------------:|:---------------------------:|:---------------:|:----------------:|:----------------:|:-----------------:|
-| #{counters[:checked]} | #{counters[:deleted]} | #{counters[:eligible_for_deletion]} | #{counters[:public]} | #{counters[:shared]} | #{counters[:created_recently]} | #{counters[:launched_recently]} |
+| Checked | Deregistered | Eligible for deregistration | Shared publicly | Shared privately | Newest base | Created recently | Launched recently |
+|:-------:|:------------:|:---------------------------:|:---------------:|:----------------:|:-----------:|:----------------:|:-----------------:|
+| #{counters[:checked]} | #{counters[:deleted]} | #{counters[:eligible_for_deletion]} | #{counters[:public]} | #{counters[:shared]} | #{counters[:newest_base]} | #{counters[:created_recently]} | #{counters[:launched_recently]} |
 ]
 
 puts summary
