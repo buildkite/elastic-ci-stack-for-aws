@@ -4,6 +4,60 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v7.17.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.17.0) (2026-12-04)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.16.0...v7.17.0)
+
+### Security
+- Refresh Linux image packages during final AMI builds and update release-locked Amazon Linux 2023 kernels for CVE-2026-98432 [#2035](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2035) (@petetomasik)
+
+### Added
+- Tag the EBS snapshots of tagged and copied AMIs with their AMI's tags [#2048](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2048) (@petetomasik)
+
+### Changed
+- Update Buildkite Agent from v4.14.0 to v4.15.0 on Linux and Windows [#2041](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2041) (@renovate[bot])
+- Tag only GitHub release AMIs `IsReleased=true` and add a `Channel` tag (`release`, `main`, or `branch`) [#2039](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2039) (@petetomasik)
+- Update aws-cli to v2.42.7 [#2037](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2037) (@renovate[bot])
+- Update docker/compose to v5.8.1 [#2038](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2038) (@renovate[bot])
+
+### Internal
+- Pin the shfmt image used by CI [#2040](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2040) (@petetomasik)
+
+<details>
+<summary><h3>Agent Changelog (v4.15.0)</h3></summary>
+
+### [v4.15.0](https://github.com/buildkite/agent/releases/tag/v4.15.0)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+#### What's Changed
+##### 🔒 Security
+* Fix strict commit verification so the commit it checks is the same commit that gets checked out. A branch name in `BUILDKITE_COMMIT` is now checked out as a detached HEAD by @zhming0 in https://github.com/buildkite/agent/pull/4724
+* Hide URL credentials and query strings, such as presigned S3 URLs, in artifact download log messages and errors by @zhming0 in https://github.com/buildkite/agent/pull/4727
+* Refuse plugin sources containing a `..` path segment when `--allowed-plugins` is set by @zhming0 in https://github.com/buildkite/agent/pull/4729
+##### ✨ Added
+* Support `ECC_NIST_P384` (ES384) and `ECC_NIST_P521` (ES512) AWS KMS keys for pipeline signing with `--signing-aws-kms-key` by @moskyb in https://github.com/buildkite/agent/pull/4738
+##### 🐛 Fixed
+* Accept multiline JSON on standard input for `buildkite-agent env set` and `buildkite-agent env unset`, and unset the keys from every JSON array passed to `env unset` by @zhming0 in https://github.com/buildkite/agent/pull/4735 (based on https://github.com/buildkite/agent/pull/4689 by @pcbeingused33)
+##### 🏠 Internal
+* Move existing-checkout remote mirror repair out of the fetch flow by @isaacsu in https://github.com/buildkite/agent/pull/4702
+* Unify checkout ref classification by @isaacsu in https://github.com/buildkite/agent/pull/4705
+* Separate checkout retry decisions from cleanup by @isaacsu in https://github.com/buildkite/agent/pull/4706
+* Simplify Git operation retry setup by @isaacsu in https://github.com/buildkite/agent/pull/4707
+* Keep Git mirrors out of the checkout shell by @isaacsu in https://github.com/buildkite/agent/pull/4708
+* Separate cold Git mirror creation from warm updates by @isaacsu in https://github.com/buildkite/agent/pull/4709
+* Keep the allowed Git mirror URL scoped to checkout by @isaacsu in https://github.com/buildkite/agent/pull/4710
+* Make the cache extraction timeout test deterministic by @isaacsu in https://github.com/buildkite/agent/pull/4722
+* Share commit resolution through gitResolveCommit by @zhming0 in https://github.com/buildkite/agent/pull/4725
+* Extract on-host Git mirror management from Executor by @isaacsu in https://github.com/buildkite/agent/pull/4723
+* Dependency updates by @dependabot[bot] in https://github.com/buildkite/agent/pull/4711, https://github.com/buildkite/agent/pull/4712, https://github.com/buildkite/agent/pull/4716, https://github.com/buildkite/agent/pull/4714 and https://github.com/buildkite/agent/pull/4717
+
+#### New Contributors
+* @pcbeingused33 made their first contribution in https://github.com/buildkite/agent/pull/4689
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.14.0...v4.15.0
+
+</details>
+
 ## [v7.16.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.16.0) (2026-11-30)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.15.0...v7.16.0)
 
