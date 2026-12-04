@@ -5,6 +5,7 @@
 #   - OpenSSH is socket-activated (ssh.socket): no persistent sshd process, no
 #     sshd.service and no sshd group; only the sshd privsep user exists
 #   - the docker group gid is not constrained to the AL2023 990-995 range
+#   - no crypto-policies: OpenSSH already offers PQ key exchange by default
 file:
   /etc/buildkite-agent/buildkite-agent.cfg:
     exists: true
