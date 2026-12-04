@@ -28,6 +28,16 @@ Write-Output "Installing Git for Windows"
 choco-install -y git --version=$GIT_VERSION
 If ($lastexitcode -ne 0) { Exit $lastexitcode }
 
+# Windows Server 2025 Schannel supports hybrid post-quantum key exchange (ML-KEM)
+# but leaves it off by default. Put x25519_mlkem768 first. The classical groups
+# stay enabled, so peers without PQ support still connect. Windows Server 2022
+# does not support these groups.
+# See https://github.com/buildkite/elastic-ci-stack-for-aws/issues/2050
+If ([Environment]::OSVersion.Version.Build -ge 26100) {
+  Write-Output "Enabling the x25519_mlkem768 TLS group in Schannel"
+  Enable-TlsEccCurve -Name "x25519_mlkem768" -Position 0
+}
+
 # Sanitize Git and AWS CLI's embedded PEM bundles independently of Windows trust.
 & 'C:\ProgramData\Buildkite\trust\check-trust.ps1' -Sanitize
 
