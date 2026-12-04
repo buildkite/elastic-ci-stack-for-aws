@@ -13,7 +13,11 @@ EXCEPTIONS = {
     "service": {"amazon-ssm-agent", "sshd"},
     "group": {"sshd"},
     "process": {"sshd"},
-    "command": {'getent group docker | cut -d: -f3 | grep -E "^99[0-5]$"'},
+    "command": {
+        'getent group docker | cut -d: -f3 | grep -E "^99[0-5]$"',
+        "update-crypto-policies --show",
+        "ssh -G github.com",
+    },
 }
 
 with open("goss.yaml") as f:

@@ -153,6 +153,17 @@ command:
   wget --version:
     exit-status: 0
 
+  # The PQ crypto sub-policy is set and the SSH client offers ML-KEM key exchange
+  update-crypto-policies --show:
+    exit-status: 0
+    stdout:
+    - /:PQ(:|$)/
+
+  ssh -G github.com:
+    exit-status: 0
+    stdout:
+    - /^kexalgorithms .*mlkem768x25519-sha256/
+
   # Check refresh authorized keys gear is present, but disabled.
   # disabled: The unit file is not enabled, but contains an [Install] section with installation instructions.
   systemctl is-enabled refresh_authorized_keys.timer:

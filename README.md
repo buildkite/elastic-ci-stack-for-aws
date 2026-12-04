@@ -62,6 +62,16 @@ If you want to explicitly specify which actions CloudFormation can perform on yo
 aws cloudformation deploy --template-file templates/service-role.yml --stack-name buildkite-elastic-ci-stack-service-role --region us-east-1 --capabilities CAPABILITY_IAM
 ```
 
+### Post-quantum key exchange
+
+The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html). SSH and host TLS clients (OpenSSL, GnuTLS and NSS) then prefer hybrid ML-KEM key exchange. They still fall back to classical algorithms for peers without PQ support.
+
+The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your builds run behind one, remove the sub-policy in a script set with `BootstrapScriptUrl`:
+
+```bash
+update-crypto-policies --set "$(update-crypto-policies --show | sed 's/:PQ//')"
+```
+
 ## Experimental Resource Limits
 
 The Elastic CI Stack includes configurable systemd resource limits to prevent resource exhaustion. These limits can be configured using CloudFormation parameters:
