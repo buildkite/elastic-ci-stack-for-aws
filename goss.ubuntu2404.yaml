@@ -5,7 +5,7 @@
 #   - OpenSSH is socket-activated (ssh.socket): no persistent sshd process, no
 #     sshd.service and no sshd group; only the sshd privsep user exists
 #   - the docker group gid is not constrained to the AL2023 990-995 range
-#   - no crypto-policies: OpenSSH already offers PQ key exchange by default
+#   - no crypto-policies: OpenSSH offers sntrup761x25519 (not ML-KEM) by default
 file:
   /etc/buildkite-agent/buildkite-agent.cfg:
     exists: true
@@ -125,6 +125,12 @@ command:
 
   systemctl is-active ssh.socket:
     exit-status: 0
+
+  # OpenSSH 9.6 offers sntrup761x25519 post-quantum key exchange by default
+  ssh -G github.com:
+    exit-status: 0
+    stdout:
+    - /^kexalgorithms .*sntrup761x25519-sha512@openssh.com/
 
   # /tmp is a tmpfs by default: tmp.mount is enabled at build time (mirroring
   # AL2023), and MountTmpfsAtTmp defaults to true.

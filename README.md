@@ -64,12 +64,29 @@ aws cloudformation deploy --template-file templates/service-role.yml --stack-nam
 
 ### Post-quantum key exchange
 
-The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html). SSH and host TLS clients (OpenSSL, GnuTLS and NSS) then prefer hybrid ML-KEM key exchange. They still fall back to classical algorithms for peers without PQ support.
+The AMIs use hybrid post-quantum key exchange where the operating system supports it. Classical algorithms stay enabled for peers without post-quantum support.
 
-The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your builds run behind one, remove the sub-policy in a script set with `BootstrapScriptUrl`:
+| Operating system | SSH (git over SSH) | Host TLS |
+|---|---|---|
+| Amazon Linux 2023 | ML-KEM | ML-KEM in OpenSSL, GnuTLS and NSS |
+| Ubuntu 24.04 LTS | sntrup761 | None. OpenSSL 3.0 has no ML-KEM. |
+| Windows Server 2025 | ML-KEM (Git for Windows OpenSSH) | ML-KEM in Schannel |
+| Windows Server 2022 | ML-KEM (Git for Windows OpenSSH) | None. Schannel has no ML-KEM. |
+
+The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html). The Windows Server 2025 AMIs enable the `x25519_mlkem768` Schannel TLS group. Git for Windows uses Schannel for HTTPS, so this also covers git over HTTPS.
+
+The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your builds run behind one, turn it off in a script set with `BootstrapScriptUrl`.
+
+On Amazon Linux 2023:
 
 ```bash
 update-crypto-policies --set "$(update-crypto-policies --show | sed 's/:PQ//')"
+```
+
+On Windows Server 2025:
+
+```powershell
+Disable-TlsEccCurve -Name "x25519_mlkem768"
 ```
 
 ## Experimental Resource Limits
