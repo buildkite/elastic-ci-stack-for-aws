@@ -82,7 +82,7 @@ one_year_ago = Time.now - (60 * 60 * 24 * 365)
 
 # Base images and branch builds are kept for less time. Base images are only build inputs,
 # and stack builds launch the latest base for their OS and arch, which keeps it "launched
-# recently". Branch AMIs are for testing, and a launch from any account keeps them.
+# recently". Branch AMIs are for testing, and a recent launch keeps them.
 ninety_days_ago = Time.now - (60 * 60 * 24 * 90)
 
 def base_image?(image)
