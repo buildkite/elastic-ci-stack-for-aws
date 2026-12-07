@@ -1,6 +1,10 @@
 #!/bin/bash
 set -eu -o pipefail
 
+# Lifecycle transitions require this instance to be replaced, even if the agent
+# exits cleanly while the Auto Scaling group is at MinSize.
+touch /tmp/buildkite-agent-termination-marker || true
+
 # Import BUILDKITE_AGENTS_PER_INSTANCE
 eval "$(cat /var/lib/buildkite-agent/cfn-env)"
 
