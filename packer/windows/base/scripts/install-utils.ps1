@@ -29,9 +29,11 @@ choco-install -y git --version=$GIT_VERSION
 If ($lastexitcode -ne 0) { Exit $lastexitcode }
 
 # Windows Server 2025 Schannel supports hybrid post-quantum key exchange (ML-KEM)
-# but leaves it off by default. Put x25519_mlkem768 first. The classical groups
-# stay enabled, so peers without PQ support still connect. Windows Server 2022
-# does not support these groups.
+# from KB5099536 (build 26100.33158, July 2026) but leaves it off by default.
+# Put x25519_mlkem768 first. The classical groups stay enabled, so peers without
+# PQ support still connect. Windows Server 2022 does not support these groups.
+# The base build always starts from the latest AMI, and the stack test checks
+# that Schannel negotiates X25519MLKEM768.
 # See https://github.com/buildkite/elastic-ci-stack-for-aws/issues/2050
 If ([Environment]::OSVersion.Version.Build -ge 26100) {
   Write-Output "Enabling the x25519_mlkem768 TLS group in Schannel"
