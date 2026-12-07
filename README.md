@@ -341,6 +341,12 @@ fixes will not be backported to v6.
 If there are any changes in the main branch since the last tagged release, we
 aim to publish a new tagged release of this template at the end of each month.
 
+Builds of the main branch publish templates under `main/` in the template bucket,
+including one per commit (`main/<commit>.aws-stack.yml`). These are pre-release
+builds for testing, not supported releases. Their AMIs are deleted once they
+haven't been created or launched in the last year, so older per-commit templates
+stop working. Use a tagged release, such as `latest/aws-stack.yml`, for production.
+
 ### AWS Regions
 
 Buildkite:
