@@ -3,7 +3,7 @@
 VERSION = $(shell git describe --tags --candidates=1)
 SHELL = /bin/bash -o pipefail
 
-PACKER_VERSION ?= 1.11.2
+PACKER_IMAGE ?= hashicorp/packer:full-1.11.2@sha256:d80a754e1876397cfee706c0f3d28c6ba42a39bfa7a450216a4bf8984ceea035
 PACKER_LINUX_BASE_FILES = $(shell find packer/linux/base packer/linux/shared packer/trust)
 PACKER_LINUX_STACK_FILES = $(shell find packer/linux/stack packer/linux/shared)
 PACKER_WINDOWS_BASE_FILES = $(shell find packer/windows/base packer/trust)
@@ -137,7 +137,7 @@ build/aws-stack.yml:
 packer: packer-base-linux-amd64.output packer-base-linux-arm64.output packer-base-ubuntu2404-amd64.output packer-base-ubuntu2404-arm64.output packer-base-windows-amd64.output packer-base-windows2025-amd64.output packer-linux-amd64.output packer-linux-arm64.output packer-ubuntu2404-amd64.output packer-ubuntu2404-arm64.output packer-windows-amd64.output packer-windows2025-amd64.output
 
 packer-fmt:
-	docker run --rm -v "$(PWD):/src" -w /src "hashicorp/packer:full-$(PACKER_VERSION)" fmt -check -recursive packer/
+	docker run --rm -v "$(PWD):/src" -w /src "$(PACKER_IMAGE)" fmt -check -recursive packer/
 
 build/mappings.yml: build/linux-amd64-ami.txt build/linux-arm64-ami.txt build/windows-amd64-ami.txt build/ubuntu2404-amd64-ami.txt build/ubuntu2404-arm64-ami.txt build/windows2025-amd64-ami.txt
 	mkdir -p build
@@ -161,7 +161,7 @@ packer-linux-amd64.output: $(PACKER_LINUX_STACK_FILES) build/fix-perms-linux-amd
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/stack \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'instance_type=$(AMD64_INSTANCE_TYPE)' \
@@ -201,7 +201,7 @@ packer-linux-arm64.output: $(PACKER_LINUX_STACK_FILES) build/fix-perms-linux-arm
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/stack \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=arm64' \
 			-var 'instance_type=$(ARM64_INSTANCE_TYPE)' \
@@ -236,7 +236,7 @@ packer-ubuntu2404-amd64.output: $(PACKER_LINUX_STACK_FILES) build/fix-perms-linu
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/stack \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'os_distro=ubuntu2404' \
@@ -268,7 +268,7 @@ packer-ubuntu2404-arm64.output: $(PACKER_LINUX_STACK_FILES) build/fix-perms-linu
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/stack \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=arm64' \
 			-var 'os_distro=ubuntu2404' \
@@ -297,7 +297,7 @@ packer-windows-amd64.output: $(PACKER_WINDOWS_STACK_FILES) $(if $(strip $(BASE_A
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/windows/stack \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'instance_type=$(WIN64_INSTANCE_TYPE)' \
@@ -329,7 +329,7 @@ packer-windows2025-amd64.output: $(PACKER_WINDOWS_STACK_FILES) $(if $(strip $(BA
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/windows/stack \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'os_version=2025' \
@@ -359,7 +359,7 @@ packer-base-linux-amd64.output: $(PACKER_LINUX_BASE_FILES)
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/base \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'instance_type=$(AMD64_INSTANCE_TYPE)' \
@@ -392,7 +392,7 @@ packer-base-linux-amd64-cis.output: $(PACKER_LINUX_BASE_FILES)
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/base \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'instance_type=$(AMD64_INSTANCE_TYPE)' \
@@ -416,7 +416,7 @@ packer-base-linux-arm64.output: $(PACKER_LINUX_BASE_FILES)
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/base \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=arm64' \
 			-var 'instance_type=$(ARM64_INSTANCE_TYPE)' \
@@ -439,7 +439,7 @@ packer-base-ubuntu2404-amd64.output: $(PACKER_LINUX_BASE_FILES)
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/base \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'os_distro=ubuntu2404' \
@@ -463,7 +463,7 @@ packer-base-ubuntu2404-arm64.output: $(PACKER_LINUX_BASE_FILES)
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/linux/base \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=arm64' \
 			-var 'os_distro=ubuntu2404' \
@@ -488,7 +488,7 @@ packer-base-windows-amd64.output: $(PACKER_WINDOWS_BASE_FILES)
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/windows/base \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'instance_type=$(WIN64_INSTANCE_TYPE)' \
@@ -512,7 +512,7 @@ packer-base-windows2025-amd64.output: $(PACKER_WINDOWS_BASE_FILES)
 		-v "$(PWD):/src" \
 		--rm \
 		-w /src/packer/windows/base \
-		hashicorp/packer:full-$(PACKER_VERSION) build -timestamp-ui \
+		$(PACKER_IMAGE) build -timestamp-ui \
 			-var 'region=$(AWS_REGION)' \
 			-var 'arch=x86_64' \
 			-var 'os_version=2025' \
