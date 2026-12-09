@@ -4,6 +4,99 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v7.18.1](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.18.1) (2026-12-09)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.17.0...v7.18.1)
+
+v7.18.0 was tagged but not released. Its Amazon Linux 2023 base AMI lookup didn't pin a kernel line, so its ARM64 AMIs picked up kernel 6.18 while AMD64 stayed on 6.12. v7.18.1 has the same changes plus the 6.12 pin.
+
+### Security
+- Amazon Linux 2023 booted kernels: AMD64 `6.12.116-143.222.amzn2023.x86_64`; ARM64 `6.12.116-143.222.amzn2023.aarch64`.
+
+### Fixed
+- Pin Amazon Linux 2023 base AMIs to kernel 6.12, so they no longer switch kernel lines between builds [#2062](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2062) (@scadu)
+
+### Changed
+- Update Buildkite Agent from v4.15.0 to v4.18.0 on Linux and Windows [#2056](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2056) (@renovate[bot])
+- Clarify in the README that templates built from `main` are pre-release builds [#2058](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2058) (@petetomasik)
+
+### Internal
+- Clean up old base AMIs [#2052](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2052) (@petetomasik)
+- Let retired base AMI families age out [#2053](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2053) (@petetomasik)
+- Keep branch build AMIs for 90 days [#2054](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2054) (@petetomasik)
+- Pin the Packer image and Amazon plugin used by CI following HCSEC-2026-64 [#2060](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2060) (@omehegan)
+
+<details>
+<summary><h3>Agent Changelog (v4.16.0–v4.18.0)</h3></summary>
+
+### [v4.18.0](https://github.com/buildkite/agent/releases/tag/v4.18.0)
+
+#### What's Changed
+##### ✨ Added
+* Add the preview `bazel setup` command for remote execution and caching on hosted agents by @CerealBoy in https://github.com/buildkite/agent/pull/4775
+* Add the `git-accelerator-clonekit` experiment to start fresh checkouts from a prebuilt seed by @isaacsu in https://github.com/buildkite/agent/pull/4776
+##### 🐛 Fixed
+* Stop `meta-data set-batch` retrying non-retryable errors by @moskyb in https://github.com/buildkite/agent/pull/4792
+* Preserve redacted text in program status reports by @mcncl in https://github.com/buildkite/agent/pull/4795
+##### 🔧 Changed
+* Enable program status by default for the `exec` executor, with an opt-out by @wolfeidau in https://github.com/buildkite/agent/pull/4793
+* Stop writing program status comment lines to job logs by @dannymidnight in https://github.com/buildkite/agent/pull/4796
+* Default `tool keygen` to ES512 and warn about weakened signing and verification keys; existing EdDSA and 2048-bit RSA keys will now warn by @moskyb in https://github.com/buildkite/agent/pull/4791
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.17.0...v4.18.0
+
+### [v4.17.0](https://github.com/buildkite/agent/releases/tag/v4.17.0)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+#### What's Changed
+##### ✨ Added
+* Add the experimental `git-accelerator-mirror` experiment, which fetches the build repository through a Git accelerator (pull-through Git cache) set with `--git-accelerator-url` and `--git-accelerator-hosts`, falling back to the repository itself by @isaacsu in https://github.com/buildkite/agent/pull/4763
+##### 🐛 Fixed
+* Fix `403 SignatureDoesNotMatch` errors when using Buildkite Cache with Google Cloud Storage's S3-compatible endpoint by @zhming0 in https://github.com/buildkite/agent/pull/4771
+##### 🏠 Internal
+* Bump Alpine agent-base digests to Alpine 3.25.0 (Git 2.56.1) by @buildkate in https://github.com/buildkite/agent/pull/4765
+* Separate building a CloneKit seed from publishing it as a mirror by @isaacsu in https://github.com/buildkite/agent/pull/4770
+
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.16.0...v4.17.0
+
+### [v4.16.0](https://github.com/buildkite/agent/releases/tag/v4.16.0)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+#### What's Changed
+##### 🔒 Security
+* Fail checkout once, without deleting a reused checkout or printing the value, when a Git flag setting such as `BUILDKITE_GIT_CHECKOUT_FLAGS` can't be parsed, and recreate the checkout directory if it disappears while an on-host mirror is prepared by @isaacsu in https://github.com/buildkite/agent/pull/4754
+##### 🐛 Fixed
+* Stop logging a false "failed to fsync directory" warning on every cache save and restore on Windows by @zhming0 in https://github.com/buildkite/agent/pull/4741 (based on https://github.com/buildkite/agent/pull/4700 by @SarthakRawat-1)
+* Fail Windows jobs that are killed after the cancel grace period, instead of reporting them as passed by @IanButterworth in https://github.com/buildkite/agent/pull/4737
+* Return an error instead of crashing when `buildkite-agent env unset` gets an invalid `--input-format` by @SarthakRawat-1 in https://github.com/buildkite/agent/pull/4746
+* Check the `--output-format` of `buildkite-agent env set` before changing the job environment, so an invalid format no longer sets the variable by @pcbeingused33 in https://github.com/buildkite/agent/pull/4747
+* Recreate the checkout directory at the start of every checkout attempt, so a missing directory no longer fails the attempt by @isaacsu in https://github.com/buildkite/agent/pull/4755
+##### 🔧 Changed
+* Log when the ping stream becomes unavailable and when it reconnects, instead of logging every routine reconnect by @moskyb in https://github.com/buildkite/agent/pull/4739
+* Stop warning when `buildkite-agent meta-data get --default` returns the default for a missing key. The message is now logged at debug level by @zhming0 in https://github.com/buildkite/agent/pull/4742 (based on https://github.com/buildkite/agent/pull/4674 by @Kulraj69)
+* Document how to pass a value starting with `-` to `buildkite-agent meta-data set`, using `--` or standard input by @zhming0 in https://github.com/buildkite/agent/pull/4748
+##### 🏠 Internal
+* Return an explicit result from commit verification by @isaacsu in https://github.com/buildkite/agent/pull/4728
+* Extract checkout directory management by @isaacsu in https://github.com/buildkite/agent/pull/4730
+* Extract checkout worktree preparation by @isaacsu in https://github.com/buildkite/agent/pull/4731
+* Return the pinned commit from checkout verification by @isaacsu in https://github.com/buildkite/agent/pull/4732
+* Extract one default Git checkout attempt by @isaacsu in https://github.com/buildkite/agent/pull/4733
+* Parse checkout Git flags once per attempt by @isaacsu in https://github.com/buildkite/agent/pull/4749
+* Resolve checkout mirror sources once per attempt by @isaacsu in https://github.com/buildkite/agent/pull/4750
+* Derive the checkout's fetch plan once for the workspace and mirror by @isaacsu in https://github.com/buildkite/agent/pull/4752
+* Make the checkout attempt's inputs and outputs explicit and split run into phases by @isaacsu in https://github.com/buildkite/agent/pull/4753
+
+#### New Contributors
+* @Kulraj69 made their first contribution in https://github.com/buildkite/agent/pull/4674
+* @IanButterworth made their first contribution in https://github.com/buildkite/agent/pull/4737
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.15.0...v4.16.0
+
+</details>
+
+
 ## [v7.17.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.17.0) (2026-12-04)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.16.0...v7.17.0)
 
