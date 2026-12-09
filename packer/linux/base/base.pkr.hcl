@@ -56,11 +56,13 @@ variable "cis_source_ami" {
   default     = ""
 }
 
-# Latest minimal Amazon Linux 2023 image for the given arch
+# Latest minimal Amazon Linux 2023 image for the given arch. AWS publishes a
+# minimal AMI per kernel line (6.1, 6.12, 6.18) in each release, so pin the
+# kernel line; otherwise most_recent picks whichever was registered last.
 data "amazon-ami" "al2023" {
   filters = {
     architecture        = var.arch
-    name                = "al2023-ami-minimal-*"
+    name                = "al2023-ami-minimal-*-kernel-6.12-*"
     virtualization-type = "hvm"
   }
   most_recent = true
