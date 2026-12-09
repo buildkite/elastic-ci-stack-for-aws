@@ -768,6 +768,7 @@ Parameters:
     Description: >
       Number of seconds ALL agents on an instance must be idle before the instance is terminated.
       When all AgentsPerInstance agents are idle for this duration, the entire instance is terminated, not individual agents.
+      On Linux, an instance at MinSize is kept and its agent restarts instead.
       This parameter controls instance-level scaling behavior.
     Type: Number
     Default: 600
