@@ -196,8 +196,8 @@ steps:
           - docker run --rm mcr.microsoft.com/windows/nanoserver:ltsc2025 cmd.exe /c echo hello
           # Git for Windows' bundled OpenSSH offers ML-KEM key exchange
           - 'if (-not (ssh -G github.com | Select-String "^kexalgorithms .*mlkem768x25519-sha256")) { throw "ssh does not offer mlkem768x25519-sha256" }'
-          # Schannel negotiates hybrid post-quantum TLS key exchange
-          - 'if ((Invoke-WebRequest -UseBasicParsing https://pq.cloudflareresearch.com/cdn-cgi/trace).Content -notmatch "kex=X25519MLKEM768") { throw "Schannel did not negotiate X25519MLKEM768" }'
+          # Schannel negotiates hybrid post-quantum TLS key exchange with a local server
+          - powershell -NoProfile -File tests/windows/test-schannel-pq.ps1
           # terminate-instance.ps1 needs this right for its shutdown fallback
           - '. C:\buildkite-agent\bin\bk-user-rights.ps1; if ([BkUserRights]::Get((Get-LocalUser buildkite-agent).SID.Value) -notcontains "SeShutdownPrivilege") { Write-Output "buildkite-agent is missing SeShutdownPrivilege"; exit 1 }'
           # Restarting after exit can accept another job while the instance is terminating.
