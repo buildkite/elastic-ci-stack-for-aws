@@ -75,19 +75,7 @@ The AMIs use hybrid post-quantum key exchange where the operating system support
 
 The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html). The Windows Server 2025 AMIs enable the `x25519_mlkem768` Schannel TLS group. Git for Windows uses Schannel for HTTPS, so this also covers git over HTTPS.
 
-The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your builds run behind one, turn it off in a script set with `BootstrapScriptUrl`. Host the script in S3 and use an `s3://` URL. The stack downloads `s3://` URLs with the AWS CLI, which this setting does not change. An `https://` URL is downloaded with the system TLS stack, so the download can fail before the script runs.
-
-On Amazon Linux 2023:
-
-```bash
-update-crypto-policies --set "$(update-crypto-policies --show | sed 's/:PQ//')"
-```
-
-On Windows Server 2025:
-
-```powershell
-Disable-TlsEccCurve -Name "x25519_mlkem768"
-```
+The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your instances run behind one, set the `EnablePostQuantumKeyExchange` parameter to `false`. Instances then turn post-quantum key exchange off at boot, before they download anything.
 
 ## Experimental Resource Limits
 

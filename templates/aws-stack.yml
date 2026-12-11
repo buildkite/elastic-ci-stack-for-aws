@@ -93,6 +93,7 @@ Metadata:
         - NestedVirtualizationEnabled
         - EnableInstanceStorage
         - MountTmpfsAtTmp
+        - EnablePostQuantumKeyExchange
         - AgentsPerInstance
         - KeyName
         - SecretsBucket
@@ -1135,6 +1136,18 @@ Parameters:
       Controls the filesystem mounted at /tmp.
       By default, /tmp is a tmpfs (memory-backed filesystem).
       Disabling this causes /tmp to be stored in the root filesystem.
+    AllowedValues:
+      - "true"
+      - "false"
+    Default: "true"
+
+  EnablePostQuantumKeyExchange:
+    Type: String
+    Description: >
+      Use hybrid post-quantum (ML-KEM) key exchange for SSH and host TLS on Amazon Linux 2023,
+      and for Schannel TLS on Windows Server 2025. Classical algorithms stay enabled either way.
+      Set to false if instances sit behind a proxy or TLS-inspecting firewall that rejects the
+      larger TLS ClientHello. Instances then turn it off before downloading anything.
     AllowedValues:
       - "true"
       - "false"
@@ -2508,6 +2521,7 @@ Resources:
                   $Env:BUILDKITE_TERMINATE_INSTANCE_ON_DISK_FULL="${BuildkiteTerminateInstanceOnDiskFull}"
                   $Env:BUILDKITE_PURGE_BUILDS_ON_DISK_FULL="${BuildkitePurgeBuildsOnDiskFull}"
                   $Env:BUILDKITE_ADDITIONAL_SUDO_PERMISSIONS="${BuildkiteAdditionalSudoPermissions}"
+                  $Env:BUILDKITE_ENABLE_POST_QUANTUM_KEY_EXCHANGE="${EnablePostQuantumKeyExchange}"
                   $Env:BUILDKITE_WINDOWS_ADMINISTRATOR="${BuildkiteWindowsAdministrator}"
                   $Env:AWS_DEFAULT_REGION="${AWS::Region}"
                   $Env:SECRETS_PLUGIN_ENABLED="${EnableSecretsPlugin}"
@@ -2613,6 +2627,7 @@ Resources:
                   BUILDKITE_ENV_FILE_URL=${AgentEnvFileUrl} \
                   BUILDKITE_ENABLE_INSTANCE_STORAGE="${EnableInstanceStorage}" \
                   BUILDKITE_AUTHORIZED_USERS_URL="${AuthorizedUsersUrl}" \
+                  BUILDKITE_ENABLE_POST_QUANTUM_KEY_EXCHANGE="${EnablePostQuantumKeyExchange}" \
                   BUILDKITE_ECR_POLICY="${ECRAccessPolicy}" \
                   BUILDKITE_TERMINATE_INSTANCE_AFTER_JOB="${BuildkiteTerminateInstanceAfterJob}" \
                   BUILDKITE_AGENT_DISCONNECT_AFTER_UPTIME="${BuildkiteAgentDisconnectAfterUptime}" \
