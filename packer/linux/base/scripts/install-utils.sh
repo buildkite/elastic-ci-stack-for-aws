@@ -67,6 +67,19 @@ amazonlinux2023)
   echo "Upgrading GPG from minimum to full version..."
   sudo dnf swap -yq gnupg2-minimal gnupg2-full
 
+  # Enable hybrid post-quantum key exchange (ML-KEM) for SSH and for host TLS
+  # (OpenSSL, GnuTLS and NSS). The PQ sub-policy prefers ML-KEM but keeps the
+  # classical algorithms, so peers without PQ support still connect.
+  # Append it to the current policy so CIS sub-policies are kept. The AMI is
+  # snapshotted after provisioning, so skip restarting running services.
+  # See https://github.com/buildkite/elastic-ci-stack-for-aws/issues/2050
+  echo "Enabling the PQ crypto sub-policy..."
+  pkg_install crypto-policies-scripts
+  crypto_policy="$(update-crypto-policies --show)"
+  if [[ ":${crypto_policy}:" != *":PQ:"* ]]; then
+    sudo update-crypto-policies --no-reload --set "${crypto_policy}:PQ"
+  fi
+
   sudo systemctl enable --now amazon-ssm-agent
   ;;
 ubuntu2404)

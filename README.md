@@ -62,6 +62,21 @@ If you want to explicitly specify which actions CloudFormation can perform on yo
 aws cloudformation deploy --template-file templates/service-role.yml --stack-name buildkite-elastic-ci-stack-service-role --region us-east-1 --capabilities CAPABILITY_IAM
 ```
 
+### Post-quantum key exchange
+
+The AMIs use hybrid post-quantum key exchange where the operating system supports it. Classical algorithms stay enabled for peers without post-quantum support.
+
+| Operating system | SSH (git over SSH) | Host TLS |
+|---|---|---|
+| Amazon Linux 2023 | ML-KEM | ML-KEM in OpenSSL, GnuTLS and NSS |
+| Ubuntu 24.04 LTS | sntrup761 | None. OpenSSL 3.0 has no ML-KEM. |
+| Windows Server 2025 | ML-KEM (Git for Windows OpenSSH) | ML-KEM in Schannel |
+| Windows Server 2022 | ML-KEM (Git for Windows OpenSSH) | None. Schannel has no ML-KEM. |
+
+The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html). The Windows Server 2025 AMIs enable the `x25519_mlkem768` Schannel TLS group. Git for Windows uses Schannel for HTTPS, so this also covers git over HTTPS.
+
+The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your instances run behind one, set the `EnablePostQuantumKeyExchange` parameter to `false`. Instances then turn post-quantum key exchange off at boot, before they download anything.
+
 ## Experimental Resource Limits
 
 The Elastic CI Stack includes configurable systemd resource limits to prevent resource exhaustion. These limits can be configured using CloudFormation parameters:
