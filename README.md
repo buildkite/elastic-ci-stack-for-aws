@@ -77,6 +77,8 @@ The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://do
 
 The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your instances run behind one, set the `EnablePostQuantumKeyExchange` parameter to `false`. Instances then turn post-quantum key exchange off at boot, before they download anything.
 
+This parameter only reverts the operating system settings above. The AWS CLI bundles its own OpenSSL and sends an ML-KEM key share whatever this parameter is set to. The stack uses the AWS CLI to read the agent token from SSM and to fetch `s3://` URLs. If your proxy fails on that traffic, give your instances a path to AWS that skips the proxy, such as VPC endpoints for SSM and S3.
+
 ## Experimental Resource Limits
 
 The Elastic CI Stack includes configurable systemd resource limits to prevent resource exhaustion. These limits can be configured using CloudFormation parameters:
