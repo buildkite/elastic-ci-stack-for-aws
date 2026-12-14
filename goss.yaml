@@ -183,10 +183,16 @@ command:
   systemctl is-enabled docker-gc.timer:
     exit-status: 0
 
+  systemctl is-active docker-gc.timer:
+    exit-status: 0
+
   /usr/local/bin/docker-gc:
     exit-status: 0
 
   systemctl is-enabled docker-low-disk-gc.timer:
+    exit-status: 0
+
+  systemctl is-active docker-low-disk-gc.timer:
     exit-status: 0
 
   /usr/local/bin/docker-low-disk-gc:

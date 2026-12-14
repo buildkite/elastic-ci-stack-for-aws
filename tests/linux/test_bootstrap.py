@@ -122,15 +122,54 @@ save()
 
 
 class BootstrapTest(unittest.TestCase):
+    def test_docker_cleanup_settings_at_first_start(self):
+        units = ROOT / 'packer/linux/base/conf/docker/systemd'
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / 'etc/docker').mkdir(parents=True)
+            (work / 'etc/docker/daemon.json').write_text('{}')
+            (work / 'var/log').mkdir(parents=True)
+            source = INSTALLER.with_name('bk-configure-docker.sh').read_text()
+            source = re.sub(r'/(?:etc|var)/', lambda m: directory + m[0], source)
+            source = source.replace('/dev/console', str(work / 'console'))
+            commands = r'''
+logger() { cat; }
+systemctl() {
+    if [[ "$*" == 'start docker-low-disk-gc.service' ]]; then
+        cp "$PWD/etc/docker-gc.env" first-start
+    fi
+}
+'''
+            (work / 'configure.sh').write_text(commands + source)
+            defaults = dict(DOCKER_PRUNE_UNTIL='4h', DISK_MIN_AVAILABLE='5242880', DISK_MIN_INODES='250000')
+            custom = dict(DOCKER_PRUNE_UNTIL='45m', DISK_MIN_AVAILABLE='8388608', DISK_MIN_INODES='123456')
+            for inputs, expected in [
+                ({}, defaults),
+                (custom, custom),
+                ({'DOCKER_PRUNE_UNTIL': '7d'}, dict(defaults, DOCKER_PRUNE_UNTIL='168h')),
+                ({'DOCKER_PRUNE_UNTIL': '1d12h'}, dict(defaults, DOCKER_PRUNE_UNTIL='24h12h')),
+            ]:
+                with self.subTest(inputs=inputs):
+                    env = dict(PATH=os.environ['PATH'], DOCKER_NETWORKING_PROTOCOL='ipv4', **inputs)
+                    result = subprocess.run(['bash', 'configure.sh'], cwd=work, env=env,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    settings = (work / 'first-start').read_text()
+                    self.assertEqual(dict(line.split('=', 1) for line in settings.splitlines()), expected)
+            for service in ('docker-gc.service', 'docker-low-disk-gc.service'):
+                self.assertIn('EnvironmentFile=-/etc/docker-gc.env', (units / service).read_text().splitlines())
+
     def run_bootstrap(self, *, marker=None, hook=True, customer_fails=False,
                       service_fails=False, marker_fails=False, metadata_fails=False,
-                      expired=False, **aws_state):
+                      expired=False, cleanup=None, **aws_state):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             for path in ("etc/buildkite-agent", "var/lib/buildkite-agent", "var/log", "usr/bin",
                          "usr/local/bin", "tmp"):
                 (work / path).mkdir(parents=True)
             status = work / "var/log/elastic-stack-bootstrap-status"
+            if cleanup is not None:
+                (work / 'etc/docker-gc.env').write_text(cleanup)
             if marker is not None:
                 status.write_text(marker)
             # Sentinel protects Completed re-entry from configuration changes.
@@ -181,10 +220,22 @@ class BootstrapTest(unittest.TestCase):
                 env['BUILDKITE_ELASTIC_BOOTSTRAP_SCRIPT'] = 'https://example.com/bootstrap'
             result = subprocess.run(["bash", "-c", COMMANDS, "test", str(script)],
                                     env=env, capture_output=True, text=True, timeout=15)
+            if cleanup is not None:
+                hook = work / 'var/lib/buildkite-agent/cfn-env'
+                subprocess.run(['bash', '-ec', '''
+                    source "$1" >/dev/null
+                    [[ $DOCKER_PRUNE_UNTIL == 45m && $DISK_MIN_AVAILABLE == 8388608 && $DISK_MIN_INODES == 123456 ]]
+                    DISK_MIN_INODES=999
+                    source "$1" >/dev/null
+                    [[ $DISK_MIN_INODES == 999 ]]
+                ''', 'test', str(hook)], check=True, env={'PATH': os.environ['PATH']})
             return (result, json.loads((work / "aws.json").read_text()),
                     status.read_text().strip() if status.is_file() else None,
                     (work / "running").exists(), config.read_text(),
                     int((work / "now").read_text()))
+
+    def test_docker_cleanup_hook_settings(self):
+        self.run_bootstrap(cleanup='DOCKER_PRUNE_UNTIL=45m\nDISK_MIN_AVAILABLE=8388608\nDISK_MIN_INODES=123456\n')
 
     def test_success_acknowledges_completed_configuration(self):
         result, state, marker, running, _, _ = self.run_bootstrap()

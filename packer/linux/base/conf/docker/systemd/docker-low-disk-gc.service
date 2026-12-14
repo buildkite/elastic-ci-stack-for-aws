@@ -4,4 +4,5 @@ Wants=docker-low-disk-gc.timer
 
 [Service]
 Type=oneshot
+EnvironmentFile=-/etc/docker-gc.env
 ExecStart=/usr/local/bin/docker-low-disk-gc
