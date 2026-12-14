@@ -262,6 +262,17 @@ check_status() {
 
 check_status
 
+# The AL2023 AMIs enable the PQ crypto sub-policy. Remove it before any
+# download when EnablePostQuantumKeyExchange is false, so instances behind a
+# proxy that rejects the larger TLS ClientHello can still bootstrap.
+if [[ "${BUILDKITE_ENABLE_POST_QUANTUM_KEY_EXCHANGE:-true}" == "false" ]] && command -v update-crypto-policies >/dev/null; then
+  crypto_policy="$(update-crypto-policies --show)"
+  if [[ ":${crypto_policy}:" == *":PQ:"* ]]; then
+    echo "Disabling the PQ crypto sub-policy..."
+    update-crypto-policies --set "${crypto_policy/:PQ/}"
+  fi
+fi
+
 if [[ "$LAUNCH_HOOK_ENABLED" == true ]]; then
   fetch_metadata_with_retry
 fi

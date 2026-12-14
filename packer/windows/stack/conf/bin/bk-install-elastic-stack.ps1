@@ -141,6 +141,15 @@ Set-Content -Path $StatusFile -Value Started
 icacls $StatusFile /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F'
 if ($LASTEXITCODE -ne 0) { throw 'Could not protect the bootstrap status file.' }
 
+# The Windows Server 2025 AMIs enable the x25519_mlkem768 Schannel TLS group.
+# Remove it before any download when EnablePostQuantumKeyExchange is false, so
+# instances behind a proxy that rejects the larger TLS ClientHello can still
+# bootstrap. New TLS connections pick this up, including in this process.
+If ($Env:BUILDKITE_ENABLE_POST_QUANTUM_KEY_EXCHANGE -eq "false" -and (Get-TlsEccCurve) -contains "x25519_mlkem768") {
+  Write-Output "Disabling the x25519_mlkem768 TLS group in Schannel"
+  Disable-TlsEccCurve -Name "x25519_mlkem768"
+}
+
 Initialize-InstanceIdentity
 powershell -NoProfile -File C:\buildkite-agent\bin\bk-configure-docker.ps1
 if ($LASTEXITCODE -ne 0) { throw 'Docker configuration failed.' }

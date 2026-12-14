@@ -376,8 +376,8 @@ packer-base-linux-amd64.output: $(PACKER_LINUX_BASE_FILES)
 # region-specific, so these only work in us-east-1 where our CI runs. To support
 # other regions, replace these with a Packer data source filtering by owner and
 # name pattern (requires an active Marketplace subscription in that region).
-CIS_SOURCE_AMI_AMD64 ?= ami-0ade66ab1b3aaa37a
-CIS_SOURCE_AMI_ARM64 ?= ami-039ef18047739861b
+CIS_SOURCE_AMI_AMD64 ?= ami-0d5d9375bf8170fa2
+CIS_SOURCE_AMI_ARM64 ?= ami-032d284baa4aeb4c6
 
 # Build base AMI for linux amd64 (CIS-hardened)
 packer-base-linux-amd64-cis.output: $(PACKER_LINUX_BASE_FILES)
