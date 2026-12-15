@@ -13,9 +13,10 @@ certificates are needed to install explicit distrust, not to grant trust.
 - AL2023 (including the fixed CIS source AMI): update the CA/p11-kit packages from
   `--releasever=latest`, not just the source AMI's locked repository snapshot;
   explicitly blocklist the affected roots and regenerate the extracted stores.
-- Ubuntu 24.04: require at least the vendor-patched
-  `20260816ubuntu0.24.04.1` CA package; persist the incident's two documented root
-  exclusions and regenerate the store. Both architectures use the same script.
+- Ubuntu 24.04 and 26.04: require at least the vendor-patched CA package,
+  `20260816ubuntu0.24.04.1` or `20260816ubuntu0.26.04.1`; persist the incident's two
+  documented root exclusions and regenerate the store. Both architectures use the
+  same script.
 - Windows: put all four affected roots in LocalMachine/Disallowed **before**
   Chocolatey/other HTTPS downloads. Do not depend on online revocation or assume a
   recent Server 2022 AMI received the Microsoft disallowed-list update.

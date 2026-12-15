@@ -17,6 +17,12 @@ file:
     owner: buildkite-agent
     group: buildkite-agent
 
+  # Orders cloud-init's local stage after udev so the network driver is loaded
+  # before it looks for an interface (see install-utils.sh)
+  /etc/systemd/system/cloud-init-local.service.d/10-wait-for-udev.conf:
+    exists: true
+    contains: ["After=systemd-udev-settle.service"]
+
   /etc/systemd/system/refresh_authorized_keys.service:
     exists: true
 
