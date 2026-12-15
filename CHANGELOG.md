@@ -4,6 +4,81 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v7.19.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.19.0) (2026-12-15)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.18.1...v7.19.0)
+
+### Changed
+- Update Buildkite Agent from v4.18.0 to v4.22.0 on Linux and Windows [#2064](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2064) [#2065](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2065) (@renovate[bot])
+- Update the CIS Amazon Linux 2023 Level 1 source AMIs from v07 to v11 [#2059](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2059) (@petetomasik)
+
+### Fixed
+- Restart idle agents instead of replacing Linux instances when the Auto Scaling group is at `MinSize` [#2057](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2057) (@scadu)
+
+### Security
+- Enable hybrid post-quantum key exchange by default for SSH and TLS on Amazon Linux 2023 and Schannel TLS on Windows Server 2025. Set `EnablePostQuantumKeyExchange` to `false` if your proxy rejects the larger TLS handshake. This setting doesn't affect the AWS CLI [#2059](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2059) (@petetomasik)
+- Amazon Linux 2023 booted kernels: AMD64 `6.12.120-145.219.amzn2023.x86_64`; ARM64 `6.12.120-145.219.amzn2023.aarch64`.
+
+<details>
+<summary><h3>Agent Changelog (v4.19.0–v4.22.0)</h3></summary>
+
+### [v4.22.0](https://github.com/buildkite/agent/releases/tag/v4.22.0)
+
+You can now request shallow, blobless and treeless checkouts in pipeline YAML without enabling unrestricted Git flags. Set `checkout.depth` for shallow history, or use `checkout.flags.clone` and `checkout.flags.fetch` with `--filter=blob:none` or `--filter=tree:0`.
+
+The default `checkout-override-mode` changes from `from-job` to `limited`. The `limited` mode also accepts these options from New Build and the Build API. Previously ignored settings may now take effect. To keep the old behavior, set `checkout-override-mode="from-job"` before upgrading.
+
+#### What's Changed
+
+##### 🔧 Changed
+* Change the default `checkout-override-mode` from `from-job` to `limited` by @zhming0 in https://github.com/buildkite/agent/pull/4833
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.21.0...v4.22.0
+
+### [v4.21.0](https://github.com/buildkite/agent/releases/tag/v4.21.0)
+
+#### What's Changed
+
+##### 🔧 Changed
+* Run jobs whose commit is `HEAD`, such as scheduled builds, under `fail-closed` commit verification by pinning them to the branch tip by @aiven-amartin in https://github.com/buildkite/agent/pull/4802
+* Fetch the branch once, instead of twice, for `HEAD` checkouts under `fail-closed` commit verification, so `--depth` is respected by @isaacsu in https://github.com/buildkite/agent/pull/4830
+
+#### New Contributors
+* @aiven-amartin made their first contribution in https://github.com/buildkite/agent/pull/4802
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.20.0...v4.21.0
+
+### [v4.20.0](https://github.com/buildkite/agent/releases/tag/v4.20.0)
+
+#### What's Changed
+
+##### 🔒 Security
+* Redact workload identity tokens (`bkwi_` and `bkawi_` prefixes) from job logs, including tokens a command creates partway through a job by @himalb001 in https://github.com/buildkite/agent/pull/4816
+
+##### ✨ Added
+* Restore and save Git snapshots from Buildkite Cache around the default checkout when a job sets `BUILDKITE_GIT_SNAPSHOTS=true` by @zhming0 in https://github.com/buildkite/agent/pull/4804
+* Expand environment variables such as `${GOMODCACHE}` in `target_paths` for `buildkite-agent cache` by @lox in https://github.com/buildkite/agent/pull/4811
+
+#### New Contributors
+* @himalb001 made their first contribution in https://github.com/buildkite/agent/pull/4816
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.19.0...v4.20.0
+
+### [v4.19.0](https://github.com/buildkite/agent/releases/tag/v4.19.0)
+
+#### What's Changed
+
+##### ✨ Added
+* Install the agent from the `github:buildkite/nix#buildkite-agent` flake on Linux (amd64 or arm64) or Apple silicon macOS by @sj26 in https://github.com/buildkite/agent/pull/4687
+* Start an agent paused for a set number of minutes with `--experiment=start-paused` and `--start-paused-timeout-in-minutes` when your organization has startup pauses enabled by @quinn-diesel in https://github.com/buildkite/agent/pull/4624
+
+##### 🔧 Changed
+* Honor `Retry-After` on more Buildkite API calls and retry job log uploads when the API returns HTTP 429 by @moskyb in https://github.com/buildkite/agent/pull/4798
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.18.0...v4.19.0
+
+</details>
+
+
 ## [v7.18.1](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.18.1) (2026-12-09)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.17.0...v7.18.1)
 
