@@ -935,10 +935,14 @@ Parameters:
 
   LinuxDistribution:
     Type: String
-    Description: The Linux distribution to run on the instances. Only applies when InstanceOperatingSystem is linux.
+    Description: >
+      The Linux distribution to run on the instances. Only applies when InstanceOperatingSystem is linux.
+      Ubuntu 26.04 x86 images are built for the x86-64-v3 microarchitecture level, so ubuntu2604 does not support
+      the previous generation M1, M2, M3, M4, C1, C3, C4, R3, R4, I2, G3, P2, P3 and P3dn instance families.
     AllowedValues:
       - amazonlinux2023
       - ubuntu2404
+      - ubuntu2604
     Default: "amazonlinux2023"
 
   WindowsServerVersion:
@@ -1595,10 +1599,17 @@ Conditions:
     UseWindowsAgents:
       !Equals [ !Ref InstanceOperatingSystem, "windows" ]
 
-    UseUbuntu:
+    UseUbuntu2604:
       !And
         - !Equals [ !Ref InstanceOperatingSystem, "linux" ]
-        - !Equals [ !Ref LinuxDistribution, "ubuntu2404" ]
+        - !Equals [ !Ref LinuxDistribution, "ubuntu2604" ]
+
+    UseUbuntu:
+      !Or
+        - { Condition: UseUbuntu2604 }
+        - !And
+          - !Equals [ !Ref InstanceOperatingSystem, "linux" ]
+          - !Equals [ !Ref LinuxDistribution, "ubuntu2404" ]
 
     UseWindows2025:
       !And
@@ -1716,7 +1727,7 @@ Mappings:
     arm64: { ARN: 'arn:aws:serverlessrepo:us-east-1:172840064832:applications/buildkite-agent-scaler-arm64' }
 
   # Generated from Makefile via build/mappings.yml
-  AWSRegion2AMI: { linuxamd64: !Ref ImageId, linuxarm64: !Ref ImageId, windows: !Ref ImageId, ubuntu2404amd64: !Ref ImageId, ubuntu2404arm64: !Ref ImageId, windows2025: !Ref ImageId }
+  AWSRegion2AMI: { linuxamd64: !Ref ImageId, linuxarm64: !Ref ImageId, windows: !Ref ImageId, ubuntu2404amd64: !Ref ImageId, ubuntu2404arm64: !Ref ImageId, windows2025: !Ref ImageId, ubuntu2604amd64: !Ref ImageId, ubuntu2604arm64: !Ref ImageId }
 
 Resources:
   Vpc:
@@ -2410,15 +2421,27 @@ Resources:
                 - !If
                   - UseUbuntu
                   - !If
-                    - UsingArmInstances
-                    - !FindInMap
-                      - AWSRegion2AMI
-                      - !Ref 'AWS::Region'
-                      - 'ubuntu2404arm64'
-                    - !FindInMap
-                      - AWSRegion2AMI
-                      - !Ref 'AWS::Region'
-                      - 'ubuntu2404amd64'
+                    - UseUbuntu2604
+                    - !If
+                      - UsingArmInstances
+                      - !FindInMap
+                        - AWSRegion2AMI
+                        - !Ref 'AWS::Region'
+                        - 'ubuntu2604arm64'
+                      - !FindInMap
+                        - AWSRegion2AMI
+                        - !Ref 'AWS::Region'
+                        - 'ubuntu2604amd64'
+                    - !If
+                      - UsingArmInstances
+                      - !FindInMap
+                        - AWSRegion2AMI
+                        - !Ref 'AWS::Region'
+                        - 'ubuntu2404arm64'
+                      - !FindInMap
+                        - AWSRegion2AMI
+                        - !Ref 'AWS::Region'
+                        - 'ubuntu2404amd64'
                   - !If
                     - UsingArmInstances
                     - !FindInMap

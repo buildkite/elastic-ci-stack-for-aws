@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Copies an AMI to all other regions and outputs a build/mappings.yml file
-# Local Usage: .buildkite/steps/copy.sh <linux_ami_id> <windows_ami_id> [<ubuntu2404_ami_id> [<windows2025_ami_id>]]
+# Local Usage: .buildkite/steps/copy.sh <linux_ami_id> <windows_ami_id> [<ubuntu2404_ami_id> [<windows2025_ami_id> [<ubuntu2604_ami_id>]]]
 
 copy_ami_to_region() {
   local source_image_id="$1"
@@ -156,6 +156,8 @@ windows_amd64_source_image_id="${2:-}"
 ubuntu2404_amd64_source_image_id="${3:-}"
 ubuntu2404_arm64_source_image_id="${3:-}"
 windows2025_amd64_source_image_id="${4:-}"
+ubuntu2604_amd64_source_image_id="${5:-}"
+ubuntu2604_arm64_source_image_id="${5:-}"
 
 source_region="${AWS_REGION}"
 mapping_file="build/mappings.yml"
@@ -168,6 +170,8 @@ if [ $# -eq 0 ]; then
   ubuntu2404_amd64_source_image_id=$(buildkite-agent meta-data get "ubuntu2404_amd64_image_id")
   ubuntu2404_arm64_source_image_id=$(buildkite-agent meta-data get "ubuntu2404_arm64_image_id")
   windows2025_amd64_source_image_id=$(buildkite-agent meta-data get "windows2025_amd64_image_id")
+  ubuntu2604_amd64_source_image_id=$(buildkite-agent meta-data get "ubuntu2604_amd64_image_id")
+  ubuntu2604_arm64_source_image_id=$(buildkite-agent meta-data get "ubuntu2604_arm64_image_id")
 fi
 
 # If we're not on the main branch or a tag build skip the copy
@@ -177,7 +181,7 @@ if [[ $BUILDKITE_BRANCH != main && $BUILDKITE_TAG != "$BUILDKITE_BRANCH" && ${CO
   cat <<EOF >"$mapping_file"
 Mappings:
   AWSRegion2AMI:
-    ${AWS_REGION} : { linuxamd64: $linux_amd64_source_image_id, linuxarm64: $linux_arm64_source_image_id, windows: $windows_amd64_source_image_id, ubuntu2404amd64: $ubuntu2404_amd64_source_image_id, ubuntu2404arm64: $ubuntu2404_arm64_source_image_id, windows2025: ${windows2025_amd64_source_image_id:-''} }
+    ${AWS_REGION} : { linuxamd64: $linux_amd64_source_image_id, linuxarm64: $linux_arm64_source_image_id, windows: $windows_amd64_source_image_id, ubuntu2404amd64: $ubuntu2404_amd64_source_image_id, ubuntu2404arm64: $ubuntu2404_arm64_source_image_id, windows2025: ${windows2025_amd64_source_image_id:-''}, ubuntu2604amd64: ${ubuntu2604_amd64_source_image_id:-''}, ubuntu2604arm64: ${ubuntu2604_arm64_source_image_id:-''} }
 EOF
   exit 0
 fi
@@ -196,7 +200,8 @@ fi
 echo "--- Tagging AMIs as released"
 if [[ $release_build == true ]]; then
   for image_id in "$linux_amd64_source_image_id" "$linux_arm64_source_image_id" "$windows_amd64_source_image_id" \
-    "$ubuntu2404_amd64_source_image_id" "$ubuntu2404_arm64_source_image_id" "$windows2025_amd64_source_image_id"; do
+    "$ubuntu2404_amd64_source_image_id" "$ubuntu2404_arm64_source_image_id" "$windows2025_amd64_source_image_id" \
+    "$ubuntu2604_amd64_source_image_id" "$ubuntu2604_arm64_source_image_id"; do
     if [[ -n "$image_id" ]]; then
       tag-ami "$image_id" "$source_region" IsReleased true
       tag-ami "$image_id" "$source_region" Channel release
@@ -219,11 +224,12 @@ if [[ $BUILDKITE_TAG == "$BUILDKITE_BRANCH" || ${TAG_VERSION:-false} == true ]];
   if [[ -n "$windows2025_amd64_source_image_id" ]]; then
     tag-ami "$windows2025_amd64_source_image_id" "$source_region" "Version:${BUILDKITE_TAG}" true
   fi
+  tag-ami "$ubuntu2604_amd64_source_image_id" "$source_region" "Version:${BUILDKITE_TAG}" true
+  tag-ami "$ubuntu2604_arm64_source_image_id" "$source_region" "Version:${BUILDKITE_TAG}" true
 fi
 
 echo "--- Checking if there is a previously copy in the cache bucket"
-# Local calls without a 2025 AMI can still reuse the five-image cache key.
-s3_mappings_cache=$(printf "s3://%s/mappings-%s-%s-%s-%s-%s%s-%s.yml" \
+s3_mappings_cache=$(printf "s3://%s/mappings-%s-%s-%s-%s-%s%s-%s-%s-%s.yml" \
   "${BUILDKITE_AWS_STACK_BUCKET}" \
   "${linux_amd64_source_image_id}" \
   "${linux_arm64_source_image_id}" \
@@ -231,6 +237,8 @@ s3_mappings_cache=$(printf "s3://%s/mappings-%s-%s-%s-%s-%s%s-%s.yml" \
   "${ubuntu2404_amd64_source_image_id}" \
   "${ubuntu2404_arm64_source_image_id}" \
   "${windows2025_amd64_source_image_id:+-$windows2025_amd64_source_image_id}" \
+  "${ubuntu2604_amd64_source_image_id}" \
+  "${ubuntu2604_arm64_source_image_id}" \
   "${BUILDKITE_BRANCH}")
 
 if aws s3 cp "${s3_mappings_cache}" "$mapping_file"; then
@@ -259,6 +267,10 @@ if [[ -n "$windows2025_amd64_source_image_id" ]]; then
   windows2025_amd64_source_image_name=$(get_image_name "$windows2025_amd64_source_image_id" "$source_region")
   windows2025_amd64_tag_specifications=$(copy_tag_specifications "$windows2025_amd64_source_image_id" "$source_region")
 fi
+ubuntu2604_amd64_source_image_name=$(get_image_name "$ubuntu2604_amd64_source_image_id" "$source_region")
+ubuntu2604_amd64_tag_specifications=$(copy_tag_specifications "$ubuntu2604_amd64_source_image_id" "$source_region")
+ubuntu2604_arm64_source_image_name=$(get_image_name "$ubuntu2604_arm64_source_image_id" "$source_region")
+ubuntu2604_arm64_tag_specifications=$(copy_tag_specifications "$ubuntu2604_arm64_source_image_id" "$source_region")
 
 # Copy to all other regions
 for region in "${ALL_REGIONS[@]}"; do
@@ -278,15 +290,21 @@ for region in "${ALL_REGIONS[@]}"; do
     echo "--- :ubuntu: Copying Ubuntu ARM64 $ubuntu2404_arm64_source_image_id to $region" >&2
     IMAGES+=("$(copy_ami_to_region "$ubuntu2404_arm64_source_image_id" "$source_region" "$region" "${ubuntu2404_arm64_source_image_name}-${region}" "$ubuntu2404_arm64_tag_specifications")")
 
-    # Each region takes six IMAGES slots; the Windows 2025 slot is empty when it was not built
+    # Each region takes eight IMAGES slots; the Windows 2025 slot is empty when it was not built
     if [[ -n "$windows2025_amd64_source_image_id" ]]; then
       echo "--- :windows: Copying Windows 2025 AMD64 $windows2025_amd64_source_image_id to $region" >&2
       IMAGES+=("$(copy_ami_to_region "$windows2025_amd64_source_image_id" "$source_region" "$region" "${windows2025_amd64_source_image_name}-${region}" "$windows2025_amd64_tag_specifications")")
     else
       IMAGES+=("")
     fi
+
+    echo "--- :ubuntu: Copying Ubuntu 26.04 AMD64 $ubuntu2604_amd64_source_image_id to $region" >&2
+    IMAGES+=("$(copy_ami_to_region "$ubuntu2604_amd64_source_image_id" "$source_region" "$region" "${ubuntu2604_amd64_source_image_name}-${region}" "$ubuntu2604_amd64_tag_specifications")")
+
+    echo "--- :ubuntu: Copying Ubuntu 26.04 ARM64 $ubuntu2604_arm64_source_image_id to $region" >&2
+    IMAGES+=("$(copy_ami_to_region "$ubuntu2604_arm64_source_image_id" "$source_region" "$region" "${ubuntu2604_arm64_source_image_name}-${region}" "$ubuntu2604_arm64_tag_specifications")")
   else
-    IMAGES+=("$linux_amd64_source_image_id" "$linux_arm64_source_image_id" "$windows_amd64_source_image_id" "$ubuntu2404_amd64_source_image_id" "$ubuntu2404_arm64_source_image_id" "$windows2025_amd64_source_image_id")
+    IMAGES+=("$linux_amd64_source_image_id" "$linux_arm64_source_image_id" "$windows_amd64_source_image_id" "$ubuntu2404_amd64_source_image_id" "$ubuntu2404_arm64_source_image_id" "$windows2025_amd64_source_image_id" "$ubuntu2604_amd64_source_image_id" "$ubuntu2604_arm64_source_image_id")
   fi
 done
 
@@ -305,6 +323,8 @@ for region in "${ALL_REGIONS[@]}"; do
   ubuntu2404_amd64_image_id="${IMAGES[3]}"
   ubuntu2404_arm64_image_id="${IMAGES[4]}"
   windows2025_amd64_image_id="${IMAGES[5]}"
+  ubuntu2604_amd64_image_id="${IMAGES[6]}"
+  ubuntu2604_arm64_image_id="${IMAGES[7]}"
 
   wait_for_ami_to_be_available "$linux_amd64_image_id" "$region" >&2
 
@@ -356,11 +376,27 @@ for region in "${ALL_REGIONS[@]}"; do
     fi
   fi
 
+  wait_for_ami_to_be_available "$ubuntu2604_amd64_image_id" "$region" >&2
+
+  # Make the ubuntu 26.04 AMI public if it's not the source image
+  if [[ $ubuntu2604_amd64_image_id != "$ubuntu2604_amd64_source_image_id" ]]; then
+    echo ":ubuntu: Making Ubuntu 26.04 AMD64 ${ubuntu2604_amd64_image_id} public" >&2
+    make_ami_public "$ubuntu2604_amd64_image_id" "$region"
+  fi
+
+  wait_for_ami_to_be_available "$ubuntu2604_arm64_image_id" "$region" >&2
+
+  # Make the ubuntu 26.04 ARM AMI public if it's not the source image
+  if [[ $ubuntu2604_arm64_image_id != "$ubuntu2604_arm64_source_image_id" ]]; then
+    echo ":ubuntu: Making Ubuntu 26.04 ARM64 ${ubuntu2604_arm64_image_id} public" >&2
+    make_ami_public "$ubuntu2604_arm64_image_id" "$region"
+  fi
+
   # Write yaml to file
-  echo "    $region : { linuxamd64: $linux_amd64_image_id, linuxarm64: $linux_arm64_image_id, windows: $windows_amd64_image_id, ubuntu2404amd64: $ubuntu2404_amd64_image_id, ubuntu2404arm64: $ubuntu2404_arm64_image_id, windows2025: ${windows2025_amd64_image_id:-''} }" >>"$mapping_file"
+  echo "    $region : { linuxamd64: $linux_amd64_image_id, linuxarm64: $linux_arm64_image_id, windows: $windows_amd64_image_id, ubuntu2404amd64: $ubuntu2404_amd64_image_id, ubuntu2404arm64: $ubuntu2404_arm64_image_id, windows2025: ${windows2025_amd64_image_id:-''}, ubuntu2604amd64: $ubuntu2604_amd64_image_id, ubuntu2604arm64: $ubuntu2604_arm64_image_id }" >>"$mapping_file"
 
   # Shift off the processed images
-  IMAGES=("${IMAGES[@]:6}")
+  IMAGES=("${IMAGES[@]:8}")
 done
 
 echo "--- Uploading mapping to s3 cache"

@@ -82,9 +82,10 @@ amazonlinux2023)
 
   sudo systemctl enable --now amazon-ssm-agent
   ;;
-ubuntu2404)
-  # Ubuntu ships Python 3.12 natively. The extra 3.11/3.13/3.14 interpreters
-  # available on AL2023 are not packaged here and are intentionally omitted.
+ubuntu2404 | ubuntu2604)
+  # Ubuntu ships one Python natively: 3.12 on 24.04 and 3.14 on 26.04. The
+  # other interpreters available on AL2023 are not packaged here and are
+  # intentionally omitted.
   pkg_install \
     dnsutils \
     build-essential \
@@ -96,9 +97,10 @@ ubuntu2404)
     python3-venv \
     snapd
 
-  # amazon-ssm-agent ships as a snap and is preinstalled on Canonical's AWS AMIs
+  # amazon-ssm-agent ships as a snap and is preinstalled on Canonical's AWS AMIs.
+  # The snap uses classic confinement, so installing it needs --classic.
   if ! snap list amazon-ssm-agent >/dev/null 2>&1; then
-    sudo snap install amazon-ssm-agent
+    sudo snap install amazon-ssm-agent --classic
   fi
   sudo systemctl enable --now snap.amazon-ssm-agent.amazon-ssm-agent.service
 
@@ -107,7 +109,7 @@ ubuntu2404)
   # rather than letting pip pull them from PyPI unpinned as root: with --no-deps
   # pip installs only aws-cfn-bootstrap itself. The third declared dep, chevron,
   # is omitted: it is imported lazily only by cfn-init's template rendering
-  # (never reached by cfn-signal) and is not packaged for Ubuntu 24.04. AWS
+  # (never reached by cfn-signal) and is not packaged for Ubuntu. AWS
   # publishes no signature or versioned URL for the tarball, so the fetch trusts
   # TLS to the AWS-owned bucket (its documented install method).
   pkg_install python3-daemon python3-docutils
@@ -116,12 +118,29 @@ ubuntu2404)
   # cfn-hup's init script (init/ubuntu/cfn-hup) is intentionally not symlinked
   # into /etc/init.d: this stack runs cfn-signal only, never cfn-hup.
 
-  # AL2023 enables systemd's tmp.mount (tmpfs /tmp) by default; Ubuntu ships it
-  # as a static, disabled unit. Enable it so the default MountTmpfsAtTmp=true
-  # gives a tmpfs /tmp (bk-mount-instance-storage.sh masks it when set false).
-  sudo cp /usr/share/systemd/tmp.mount /etc/systemd/system/tmp.mount
-  sudo systemctl daemon-reload
-  sudo systemctl enable tmp.mount
+  # AL2023 and Ubuntu 26.04 enable systemd's tmp.mount (tmpfs /tmp) by default;
+  # Ubuntu 24.04 ships it as a static, disabled unit outside the unit path.
+  # Enable it there so the default MountTmpfsAtTmp=true gives a tmpfs /tmp
+  # (bk-mount-instance-storage.sh masks it when set false).
+  if [ "${OS_DISTRO}" = "ubuntu2404" ]; then
+    sudo cp /usr/share/systemd/tmp.mount /etc/systemd/system/tmp.mount
+    sudo systemctl daemon-reload
+    sudo systemctl enable tmp.mount
+  fi
+
+  # On Ubuntu 26.04, cloud-init's local stage can start before udev has loaded
+  # the ENA driver, most often on single-vCPU Graviton instance types. It then
+  # finds no network interface and the instance boots without networking
+  # (https://bugs.launchpad.net/ubuntu/+source/cloud-init/+bug/2151279). Order
+  # it after udev's coldplug until cloud-init waits for the interface itself.
+  if [ "${OS_DISTRO}" = "ubuntu2604" ]; then
+    sudo mkdir -p /etc/systemd/system/cloud-init-local.service.d
+    sudo tee /etc/systemd/system/cloud-init-local.service.d/10-wait-for-udev.conf >/dev/null <<EOF
+[Unit]
+Wants=systemd-udev-settle.service
+After=systemd-udev-settle.service
+EOF
+  fi
   ;;
 esac
 

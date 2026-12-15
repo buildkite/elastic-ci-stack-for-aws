@@ -10,7 +10,7 @@ case "${OS_DISTRO}" in
 amazonlinux2023)
   pkg_install amazon-cloudwatch-agent
   ;;
-ubuntu2404)
+ubuntu2404 | ubuntu2604)
   # The agent is not in Ubuntu's apt repos; fetch the .deb published by Amazon
   # and verify its GPG signature before installing.
   case "$(uname -m)" in
