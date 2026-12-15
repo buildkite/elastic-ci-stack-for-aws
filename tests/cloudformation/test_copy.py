@@ -41,14 +41,21 @@ class CachedMappingTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             return (Path(directory) / "build/mappings.yml").read_text()
 
-    def test_mapping_cached_before_windows2025_gains_an_empty_key_in_every_region(self):
+    def test_mapping_cached_before_windows2025_and_ubuntu2604_gains_empty_keys_in_every_region(self):
         cached = HEADER + "".join(f"    {region} : {{ {FIVE_IMAGES} }}\n" for region in ("us-east-1", "eu-west-1"))
         self.assertEqual(self.copy(cached), HEADER + "".join(
-            f"    {region} : {{ {FIVE_IMAGES}, windows2025: '' }}\n" for region in ("us-east-1", "eu-west-1")))
+            f"    {region} : {{ {FIVE_IMAGES}, windows2025: '', ubuntu2604amd64: '', ubuntu2604arm64: '' }}\n"
+            for region in ("us-east-1", "eu-west-1")))
 
-    def test_cached_mapping_with_windows2025_is_unchanged(self):
-        cached = HEADER + (f"    us-east-1 : {{ {FIVE_IMAGES}, windows2025: ami-6 }}\n"
-                           f"    eu-west-1 : {{ {FIVE_IMAGES}, windows2025: '' }}\n")
+    def test_mapping_cached_before_ubuntu2604_keeps_windows2025_and_gains_empty_keys(self):
+        cached = HEADER + f"    us-east-1 : {{ {FIVE_IMAGES}, windows2025: ami-6 }}\n"
+        self.assertEqual(self.copy(cached), HEADER + (
+            f"    us-east-1 : {{ {FIVE_IMAGES}, windows2025: ami-6, ubuntu2604amd64: '', ubuntu2604arm64: '' }}\n"))
+
+    def test_cached_mapping_with_every_key_is_unchanged(self):
+        cached = HEADER + (
+            f"    us-east-1 : {{ {FIVE_IMAGES}, windows2025: ami-6, ubuntu2604amd64: ami-7, ubuntu2604arm64: ami-8 }}\n"
+            f"    eu-west-1 : {{ {FIVE_IMAGES}, windows2025: '', ubuntu2604amd64: '', ubuntu2604arm64: '' }}\n")
         self.assertEqual(self.copy(cached), cached)
 
     def test_branch_mapping_includes_windows2025_without_an_opt_in(self):
@@ -112,7 +119,7 @@ WINDOWS_RELEASE_TAGS = [{"Key": "Name", "Value": "windows"}, {"Key": "Version:v7
 
 
 class ReleaseTaggingTest(unittest.TestCase):
-    def copy(self, branch, tag):
+    def copy(self, branch, tag, images=("ami-linux", "ami-windows", "ami-ubuntu", "", "ami-ubuntu2604")):
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "bin"
             binary.mkdir()
@@ -125,11 +132,11 @@ class ReleaseTaggingTest(unittest.TestCase):
                        BUILDKITE_AWS_STACK_BUCKET="test-bucket")
             env.pop("TAG_IS_RELEASED", None)
             result = subprocess.run(
-                ["bash", str(ROOT / ".buildkite/steps/copy.sh"), "ami-linux", "ami-windows", "ami-ubuntu", "",
-                 "ami-ubuntu2604"],
+                ["bash", str(ROOT / ".buildkite/steps/copy.sh"), *images],
                 cwd=directory, env=env, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.mapping = (Path(directory) / "build/mappings.yml").read_text()
             return log.read_text().splitlines()
 
     def tag_calls(self, calls):
@@ -173,6 +180,17 @@ class ReleaseTaggingTest(unittest.TestCase):
         expected["ami-ubuntu"] = expected["ami-ubuntu2604"] = expected["ami-linux"]
         for (source, _), copied in self.copy_tags(calls).items():
             self.assertEqual(copied, expected[source])
+
+    def test_copy_without_ubuntu2604_or_windows2025_copies_the_rest_and_leaves_their_keys_empty(self):
+        calls = self.copy("main", "", images=("ami-linux", "ami-windows", "ami-ubuntu"))
+        self.assertEqual({source for source, _ in self.copy_tags(calls)}, {"ami-linux", "ami-windows", "ami-ubuntu"})
+        self.assertIn("s3 cp s3://test-bucket/mappings-ami-linux-ami-linux-ami-windows-ami-ubuntu-ami-ubuntu-main.yml "
+                      "build/mappings.yml", calls)
+        lines = self.mapping.splitlines()[2:]
+        self.assertEqual(len(lines), 19)
+        for line in lines:
+            self.assertTrue(line.endswith(", windows2025: '', ubuntu2604amd64: '', ubuntu2604arm64: '' }"), line)
+
 
 if __name__ == "__main__":
     unittest.main()
