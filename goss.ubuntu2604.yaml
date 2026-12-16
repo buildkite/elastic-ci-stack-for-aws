@@ -239,18 +239,18 @@ command:
   # Check that userns allows writing as buildkite-agent
   sh -c 'docker run --rm -v "$PWD:/pwd" alpine:latest touch /pwd/test && stat -c %U:%G test' && rm test:
     exit-status: 0
-    timeout: 30000
+    timeout: 60000
     stdout:
     - buildkite-agent:docker
 
   docker run --rm --platform linux/arm64 -t arm64v8/ubuntu uname -m:
     exit-status: 0
-    timeout: 30000
+    timeout: 60000
     stdout:
     - aarch64
 
   docker run --rm --platform linux/amd64 -t amd64/ubuntu uname -m:
     exit-status: 0
-    timeout: 30000
+    timeout: 60000
     stdout:
     - x86_64
