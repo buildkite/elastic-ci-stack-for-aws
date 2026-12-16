@@ -23,7 +23,7 @@ case "${OS_DISTRO}" in
 amazonlinux2023)
   pkg_install_local "${BASE_URL}/linux_${ARCH}/session-manager-plugin.rpm"
   ;;
-ubuntu2404)
+ubuntu2404 | ubuntu2604)
   pushd "$(mktemp -d)"
   curl -fsSL "${BASE_URL}/ubuntu_${ARCH}/session-manager-plugin.deb" -o session-manager-plugin.deb
   pkg_install_local ./session-manager-plugin.deb

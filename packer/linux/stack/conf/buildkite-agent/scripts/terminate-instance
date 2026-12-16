@@ -44,6 +44,25 @@ mark_as_unhealthy() {
     --health-status Unhealthy
 }
 
+# BuildkiteAgentDisconnectAfterUptime cycles out long-lived machines. Each
+# restart resets the agent's own timer, so compare the limit with time since boot.
+instance_is_within_uptime_limit() {
+  local uptime_limit="${BUILDKITE_AGENT_DISCONNECT_AFTER_UPTIME:-0}"
+  local uptime_seconds
+
+  if [[ ! "$uptime_limit" =~ ^[0-9]+$ ]]; then
+    echo "Invalid agent uptime limit '$uptime_limit'; replacing instance." >&2
+    return 1
+  fi
+  ((uptime_limit == 0)) && return 0
+
+  uptime_seconds=$(cut -d. -f1 /proc/uptime)
+  if ((uptime_seconds >= uptime_limit)); then
+    echo "Instance reached its maximum uptime; replacing instance." >&2
+    return 1
+  fi
+}
+
 fetch_metadata() {
   local endpoint="$1"
   local token="$2"
@@ -131,9 +150,24 @@ fi
 
 echo "requesting instance termination..."
 # Try to terminate with capacity decrement first
-if terminate_with_retry "$region" "$instance_id"; then
+if termination_output=$(terminate_with_retry "$region" "$instance_id"); then
+  printf '%s\n' "$termination_output"
   echo "Successfully terminated instance with desired capacity decremented"
+# At MinSize, keep the instance after an ordinary clean agent exit and start the
+# agent again. The unit has Restart=no and FailureAction=poweroff-force, so this
+# path must exit 0 and queue the start itself. Hook calls (no SERVICE_RESULT),
+# terminate-after-job, maximum uptime, a failed restart request, and drains
+# marked by the scaler or lifecycled still replace the instance.
+elif [[ "${SERVICE_RESULT:-}" == "success" ]] \
+  && [[ "${BUILDKITE_TERMINATE_INSTANCE_AFTER_JOB:-false}" != "true" ]] \
+  && [[ ! -f /tmp/buildkite-agent-termination-marker ]] \
+  && [[ "$termination_output" == *"Currently, desiredSize equals minSize"* ]] \
+  && instance_is_within_uptime_limit \
+  && sudo -n /usr/bin/systemctl --no-block start buildkite-agent.service; then
+  printf '%s\n' "$termination_output" >&2
+  echo "Auto Scaling group is at MinSize; keeping instance and restarting the agent."
 else
+  printf '%s\n' "$termination_output" >&2
   # If that fails (e.g., desired == min), try without decrementing
   # This allows the ASG to replace the instance
   echo "Termination with capacity decrement failed, attempting without decrement..."

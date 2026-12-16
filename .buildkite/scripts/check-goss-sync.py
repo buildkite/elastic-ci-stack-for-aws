@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-# Fail if goss.yaml gains a check that goss.ubuntu2404.yaml doesn't mirror.
+# Fail if goss.yaml gains a check that an Ubuntu goss file doesn't mirror.
 #
-# goss.ubuntu2404.yaml documents its intentional divergences from goss.yaml
-# in its header comment; those are the exceptions below. Anything else in
-# goss.yaml is expected to have a same-keyed entry in goss.ubuntu2404.yaml.
+# goss.ubuntu2404.yaml and goss.ubuntu2604.yaml document their intentional
+# divergences from goss.yaml in their header comments; those are the exceptions
+# below. Anything else in goss.yaml is expected to have a same-keyed entry in
+# each Ubuntu file.
 import sys
 
 import yaml
+
+UBUNTU_FILES = ["goss.ubuntu2404.yaml", "goss.ubuntu2604.yaml"]
 
 EXCEPTIONS = {
     "file": {"/home/ec2-user/.ssh/authorized_keys"},
@@ -21,27 +24,33 @@ EXCEPTIONS = {
 
 with open("goss.yaml") as f:
     base = yaml.safe_load(f)
-with open("goss.ubuntu2404.yaml") as f:
-    ubuntu = yaml.safe_load(f)
 
-missing = []
-for section, checks in base.items():
-    excepted = EXCEPTIONS.get(section, set())
-    ubuntu_keys = set((ubuntu.get(section) or {}).keys())
-    for key in checks:
-        if key in excepted:
-            continue
-        if key not in ubuntu_keys:
-            missing.append(f"{section}: {key!r}")
+failed = False
+for ubuntu_file in UBUNTU_FILES:
+    with open(ubuntu_file) as f:
+        ubuntu = yaml.safe_load(f)
 
-if missing:
-    print("goss.ubuntu2404.yaml is missing checks present in goss.yaml:")
-    for m in missing:
-        print(f"  - {m}")
-    print()
-    print("Either add the check to goss.ubuntu2404.yaml, or if it's an intentional")
-    print("AL2023-only divergence, document it in goss.ubuntu2404.yaml's header")
-    print("comment and add it to EXCEPTIONS in .buildkite/scripts/check-goss-sync.py.")
-    sys.exit(1)
+    missing = []
+    for section, checks in base.items():
+        excepted = EXCEPTIONS.get(section, set())
+        ubuntu_keys = set((ubuntu.get(section) or {}).keys())
+        for key in checks:
+            if key in excepted:
+                continue
+            if key not in ubuntu_keys:
+                missing.append(f"{section}: {key!r}")
 
-print("goss.yaml and goss.ubuntu2404.yaml are in sync.")
+    if missing:
+        failed = True
+        print(f"{ubuntu_file} is missing checks present in goss.yaml:")
+        for m in missing:
+            print(f"  - {m}")
+        print()
+        print(f"Either add the check to {ubuntu_file}, or if it's an intentional")
+        print(f"AL2023-only divergence, document it in {ubuntu_file}'s header")
+        print("comment and add it to EXCEPTIONS in .buildkite/scripts/check-goss-sync.py.")
+        print()
+    else:
+        print(f"goss.yaml and {ubuntu_file} are in sync.")
+
+sys.exit(1 if failed else 0)

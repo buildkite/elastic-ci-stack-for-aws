@@ -21,11 +21,16 @@ amazonlinux2023)
   sudo cp "${STAGING_DIR}/trust/roots/"*.crt "${blocklist}/"
   sudo update-ca-trust extract
   ;;
-ubuntu2404)
+ubuntu2404 | ubuntu2604)
   sudo apt-get update -yq
   pkg_install ca-certificates openssl python3
+  # The first ca-certificates version with the fix on each release.
+  case "${OS_DISTRO}" in
+  ubuntu2404) fixed_version=20260816ubuntu0.24.04.1 ;;
+  ubuntu2604) fixed_version=20260816ubuntu0.26.04.1 ;;
+  esac
   version=$(dpkg-query -W -f='${Version}' ca-certificates)
-  dpkg --compare-versions "${version}" ge 20260816ubuntu0.24.04.1 || {
+  dpkg --compare-versions "${version}" ge "${fixed_version}" || {
     echo "Ubuntu ca-certificates is older than the eMudhra security fix: ${version}" >&2
     exit 1
   }

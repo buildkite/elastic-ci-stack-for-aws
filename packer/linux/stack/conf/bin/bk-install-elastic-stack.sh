@@ -552,7 +552,7 @@ if [[ "${BUILDKITE_AGENT_ENABLE_GIT_MIRRORS:-false}" == "true" ]]; then
   fi
 
   echo Setting ownership of git-mirrors directory to buildkite-agent...
-  chown -R buildkite-agent: "$BUILDKITE_AGENT_GIT_MIRRORS_PATH"
+  chown -R buildkite-agent:buildkite-agent "$BUILDKITE_AGENT_GIT_MIRRORS_PATH"
 else
   echo git-mirrors disabled.
 fi
@@ -585,7 +585,7 @@ else
 fi
 
 echo Setting ownership of build path to buildkite-agent.
-chown buildkite-agent: "$BUILDKITE_AGENT_BUILD_PATH"
+chown buildkite-agent:buildkite-agent "$BUILDKITE_AGENT_BUILD_PATH"
 
 echo "Setting \$BUILDKITE_AGENT_TOKEN from SSM Parameter $BUILDKITE_AGENT_TOKEN_PATH"
 BUILDKITE_AGENT_TOKEN="$(
@@ -667,14 +667,14 @@ fi
 if [[ "${BUILDKITE_ENV_FILE_URL}" != "" ]]; then
   echo "Fetching env file from ${BUILDKITE_ENV_FILE_URL}..."
   /usr/local/bin/bk-fetch.sh "${BUILDKITE_ENV_FILE_URL}" /var/lib/buildkite-agent/env
-  chown buildkite-agent: /var/lib/buildkite-agent/env
+  chown buildkite-agent:buildkite-agent /var/lib/buildkite-agent/env
   chmod 0640 /var/lib/buildkite-agent/env
 else
   echo No env file to fetch.
 fi
 
 echo Setting ownership of /etc/buildkite-agent/buildkite-agent.cfg to buildkite-agent...
-chown buildkite-agent: /etc/buildkite-agent/buildkite-agent.cfg
+chown buildkite-agent:buildkite-agent /etc/buildkite-agent/buildkite-agent.cfg
 
 # The default login user (and its home) differs by distro: ec2-user on Amazon
 # Linux, ubuntu on Ubuntu. Resolve it at boot rather than hardcoding.
@@ -688,6 +688,9 @@ if [[ -r /etc/os-release ]]; then
 fi
 LOGIN_HOME="$(getent passwd "${LOGIN_USER}" | cut -d: -f6)"
 LOGIN_HOME="${LOGIN_HOME:-/home/${LOGIN_USER}}"
+# Name the login group in chown: a bare "user:" does not set it with the Rust
+# coreutils on Ubuntu 26.04.
+LOGIN_GROUP="$(getent passwd "${LOGIN_USER}" | cut -d: -f4)"
 
 if [[ -n "$BUILDKITE_AUTHORIZED_USERS_URL" ]]; then
   echo Writing authorized user fetching script...
@@ -696,7 +699,7 @@ if [[ -n "$BUILDKITE_AUTHORIZED_USERS_URL" ]]; then
 		/usr/local/bin/bk-fetch.sh "$BUILDKITE_AUTHORIZED_USERS_URL" /tmp/authorized_keys
 		mv /tmp/authorized_keys ${LOGIN_HOME}/.ssh/authorized_keys
 		chmod 600 ${LOGIN_HOME}/.ssh/authorized_keys
-		chown ${LOGIN_USER}: ${LOGIN_HOME}/.ssh/authorized_keys
+		chown ${LOGIN_USER}:${LOGIN_GROUP} ${LOGIN_HOME}/.ssh/authorized_keys
 	EOF
 
   echo Setting ownership of /usr/local/bin/refresh_authorized_keys to root...
@@ -802,6 +805,7 @@ mkdir -p /etc/systemd/system/buildkite-agent.service.d
 cat <<EOF | tee /etc/systemd/system/buildkite-agent.service.d/environment.conf
 [Service]
 Environment="BUILDKITE_TERMINATE_INSTANCE_AFTER_JOB=${BUILDKITE_TERMINATE_INSTANCE_AFTER_JOB}"
+Environment="BUILDKITE_AGENT_DISCONNECT_AFTER_UPTIME=${BUILDKITE_AGENT_DISCONNECT_AFTER_UPTIME}"
 EOF
 
 echo Reloading systemctl services...

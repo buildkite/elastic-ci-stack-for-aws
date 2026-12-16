@@ -120,7 +120,7 @@ class BaseStagingTest(unittest.TestCase):
         result = subprocess.run(["bash", "-c", command, "--", str(SHARED / "scripts/cleanup.sh")], env=env, capture_output=True, check=True)
         self.assertEqual(result.stdout.decode(), "/tmp/distro.sh")
         self.stage()
-        for distro, expected in [("amazonlinux2023", "dnf clean all"), ("ubuntu2404", "apt-get clean")]:
+        for distro, expected in [("amazonlinux2023", "dnf clean all"), ("ubuntu2404", "apt-get clean"), ("ubuntu2604", "apt-get clean")]:
             # Bash function mocks sudo; no root access, network or package changes.
             command = 'sudo() { printf "%s\\n" "$*"; }; export -f sudo; bash "$1"'
             result = subprocess.run(["bash", "-c", command, "--", str(SHARED / "scripts/cleanup.sh")], env={**os.environ, "STAGING_DIR": str(self.staging), "OS_DISTRO": distro}, capture_output=True, check=True)

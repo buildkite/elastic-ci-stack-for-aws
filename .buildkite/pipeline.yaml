@@ -173,6 +173,36 @@ steps:
     plugins:
       - *aws_role_plugin
 
+  - id: "packer-base-ubuntu2604-amd64"
+    name: ":packer: :ubuntu: 26.04 AMD64 (base)"
+    command: ".buildkite/steps/packer.sh ubuntu2604 amd64 base"
+    timeout_in_minutes: 40
+    env:
+      AMI_PUBLIC: false
+    agents:
+      queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+    if_changed: *if_changed_base_linux
+    depends_on:
+      - "linting"
+      - "fixperms-tests"
+    plugins:
+      - *aws_role_plugin
+
+  - id: "packer-base-ubuntu2604-arm64"
+    name: ":packer: :ubuntu: 26.04 ARM64 (base)"
+    command: ".buildkite/steps/packer.sh ubuntu2604 arm64 base"
+    timeout_in_minutes: 40
+    env:
+      AMI_PUBLIC: false
+    agents:
+      queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+    if_changed: *if_changed_base_linux
+    depends_on:
+      - "linting"
+      - "fixperms-tests"
+    plugins:
+      - *aws_role_plugin
+
   - id: "packer-base-linux-amd64-cis"
     name: ":packer: :linux: AMD64 CIS (base)"
     command: ".buildkite/steps/packer.sh linux amd64 base-cis"

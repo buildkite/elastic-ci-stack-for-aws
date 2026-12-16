@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-AGENT_VERSION="4.20.0"
+AGENT_VERSION="4.22.0"
 
 case $(uname -m) in
 x86_64) ARCH=amd64 ;;
@@ -52,24 +52,24 @@ sudo chmod 440 /etc/sudoers.d/buildkite-agent
 echo "Creating hooks dir..."
 sudo mkdir -p /etc/buildkite-agent/hooks
 sudo chmod 755 /etc/buildkite-agent
-sudo chown -R buildkite-agent: /etc/buildkite-agent/hooks
+sudo chown -R buildkite-agent:buildkite-agent /etc/buildkite-agent/hooks
 
 echo "Copying custom hooks..."
 sudo cp -a /tmp/conf/buildkite-agent/hooks/* /etc/buildkite-agent/hooks/
 sudo find /etc/buildkite-agent/hooks -type f -exec chmod 755 {} +
-sudo chown -R buildkite-agent: /etc/buildkite-agent/hooks
+sudo chown -R buildkite-agent:buildkite-agent /etc/buildkite-agent/hooks
 
 echo "Creating builds dir..."
 sudo mkdir -p /var/lib/buildkite-agent/builds
-sudo chown -R buildkite-agent: /var/lib/buildkite-agent/builds
+sudo chown -R buildkite-agent:buildkite-agent /var/lib/buildkite-agent/builds
 
 echo "Creating git-mirrors dir..."
 sudo mkdir -p /var/lib/buildkite-agent/git-mirrors
-sudo chown -R buildkite-agent: /var/lib/buildkite-agent/git-mirrors
+sudo chown -R buildkite-agent:buildkite-agent /var/lib/buildkite-agent/git-mirrors
 
 echo "Creating plugins dir..."
 sudo mkdir -p /var/lib/buildkite-agent/plugins
-sudo chown -R buildkite-agent: /var/lib/buildkite-agent/plugins
+sudo chown -R buildkite-agent:buildkite-agent /var/lib/buildkite-agent/plugins
 
 echo "Adding systemd service template..."
 sudo cp /tmp/conf/buildkite-agent/systemd/buildkite-agent.service /etc/systemd/system/buildkite-agent.service
@@ -89,4 +89,4 @@ sudo chmod 755 /usr/local/bin/terminate-instance
 echo "Copying built-in plugins..."
 sudo mkdir -p /usr/local/buildkite-aws-stack/plugins
 sudo cp -a /tmp/plugins/* /usr/local/buildkite-aws-stack/plugins/
-sudo chown -R buildkite-agent: /usr/local/buildkite-aws-stack
+sudo chown -R buildkite-agent:buildkite-agent /usr/local/buildkite-aws-stack

@@ -24,7 +24,7 @@ amazonlinux2023)
   pkg_install_local() { sudo dnf install -y "$@"; }
   pkg_clean() { sudo dnf clean all; }
   ;;
-ubuntu2404)
+ubuntu2404 | ubuntu2604)
   LOGIN_USER="ubuntu"
   CW_SYSLOG_PATH="/var/log/syslog"
   CW_AUTHLOG_PATH="/var/log/auth.log"
