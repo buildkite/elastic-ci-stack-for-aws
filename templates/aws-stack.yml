@@ -1107,6 +1107,7 @@ Parameters:
       Minimum free space in KiB on the Linux Docker data filesystem (default 5 GiB).
       If cleanup cannot free enough space at startup or during hourly checks, Auto Scaling can replace the instance.
     Default: "5242880"
+    MaxLength: 18
     AllowedPattern: "^(0|[1-9][0-9]*)$"
 
   DiskMinInodes:
@@ -1115,6 +1116,7 @@ Parameters:
       Minimum number of free inodes on the Linux Docker data filesystem.
       If cleanup cannot free enough inodes at startup or during hourly checks, Auto Scaling can replace the instance.
     Default: "250000"
+    MaxLength: 18
     AllowedPattern: "^(0|[1-9][0-9]*)$"
 
   DockerPruneUntil:
@@ -1142,8 +1144,8 @@ Parameters:
   DockerBuilderPruneEnabled:
     Type: String
     Description: >
-      Controls whether Docker builder cache is pruned during garbage collection.
-      When enabled, Docker builder cache will run after Docker image pruning.
+      When enabled, Linux agent hooks prune the Docker build cache after pruning images.
+      Startup and hourly low-disk cleanup prune the build cache regardless of this setting.
     AllowedValues:
       - "true"
       - "false"

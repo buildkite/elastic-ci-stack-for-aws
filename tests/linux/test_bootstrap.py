@@ -221,21 +221,27 @@ systemctl() {
             result = subprocess.run(["bash", "-c", COMMANDS, "test", str(script)],
                                     env=env, capture_output=True, text=True, timeout=15)
             if cleanup is not None:
-                hook = work / 'var/lib/buildkite-agent/cfn-env'
-                subprocess.run(['bash', '-ec', '''
-                    source "$1" >/dev/null
-                    [[ $DOCKER_PRUNE_UNTIL == 45m && $DISK_MIN_AVAILABLE == 8388608 && $DISK_MIN_INODES == 123456 ]]
-                    DISK_MIN_INODES=999
-                    source "$1" >/dev/null
-                    [[ $DISK_MIN_INODES == 999 ]]
-                ''', 'test', str(hook)], check=True, env={'PATH': os.environ['PATH']})
+                self.cfn_env = (work / 'var/lib/buildkite-agent/cfn-env').read_text()
             return (result, json.loads((work / "aws.json").read_text()),
                     status.read_text().strip() if status.is_file() else None,
                     (work / "running").exists(), config.read_text(),
                     int((work / "now").read_text()))
 
     def test_docker_cleanup_hook_settings(self):
-        self.run_bootstrap(cleanup='DOCKER_PRUNE_UNTIL=45m\nDISK_MIN_AVAILABLE=8388608\nDISK_MIN_INODES=123456\n')
+        result, *_ = self.run_bootstrap(
+            cleanup='DOCKER_PRUNE_UNTIL=45m\nDISK_MIN_AVAILABLE=8388608\nDISK_MIN_INODES=123456\n')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for overrides, expected in [
+            ({}, '45m 8388608 123456'),
+            ({'DISK_MIN_INODES': '999'}, '45m 8388608 999'),
+            ({'DISK_MIN_AVAILABLE': '0'}, '45m 0 123456'),
+        ]:
+            with self.subTest(overrides=overrides):
+                output = subprocess.check_output(['bash', '-ec', '''
+                    source /dev/stdin >/dev/null
+                    echo "$DOCKER_PRUNE_UNTIL $DISK_MIN_AVAILABLE $DISK_MIN_INODES"
+                '''], input=self.cfn_env, text=True, env=dict(PATH=os.environ['PATH'], **overrides))
+                self.assertEqual(output.strip(), expected)
 
     def test_success_acknowledges_completed_configuration(self):
         result, state, marker, running, _, _ = self.run_bootstrap()
