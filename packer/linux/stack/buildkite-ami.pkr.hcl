@@ -14,7 +14,7 @@ variable "arch" {
 
 variable "os_distro" {
   type        = string
-  description = "Base Linux distribution the base AMI was built on: amazonlinux2023 or ubuntu2404."
+  description = "Base Linux distribution the base AMI was built on: amazonlinux2023, ubuntu2404 or ubuntu2604."
   default     = "amazonlinux2023"
 }
 
@@ -77,15 +77,18 @@ locals {
   os_distro_name = {
     amazonlinux2023 = "Amazon Linux 2023"
     ubuntu2404      = "Ubuntu 24.04"
+    ubuntu2604      = "Ubuntu 26.04"
   }
   ssh_username = {
     amazonlinux2023 = "ec2-user"
     ubuntu2404      = "ubuntu"
+    ubuntu2604      = "ubuntu"
   }
   # Must match the base AMI's root device (Ubuntu /dev/sda1, AL2023 /dev/xvda)
   root_device_name = {
     amazonlinux2023 = "/dev/xvda"
     ubuntu2404      = "/dev/sda1"
+    ubuntu2604      = "/dev/sda1"
   }
 
   # CIS is a hardened AL2023 build; when is_cis it overrides the per-distro naming.

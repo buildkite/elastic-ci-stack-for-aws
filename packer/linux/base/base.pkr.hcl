@@ -14,7 +14,7 @@ variable "arch" {
 
 variable "os_distro" {
   type        = string
-  description = "Base Linux distribution to build on: amazonlinux2023 or ubuntu2404."
+  description = "Base Linux distribution to build on: amazonlinux2023, ubuntu2404 or ubuntu2604."
   default     = "amazonlinux2023"
 }
 
@@ -70,12 +70,13 @@ data "amazon-ami" "al2023" {
   region      = var.region
 }
 
-# Latest Ubuntu 24.04 (Noble) image for the given arch. Ubuntu AMI names use
-# amd64/arm64 whereas var.arch is x86_64/arm64. Owner 099720109477 is Canonical.
+# Latest Ubuntu image for the given arch: 26.04 (Resolute) for ubuntu2604,
+# otherwise 24.04 (Noble). Ubuntu AMI names use amd64/arm64 whereas var.arch is
+# x86_64/arm64. Owner 099720109477 is Canonical.
 data "amazon-ami" "ubuntu" {
   filters = {
     architecture        = var.arch
-    name                = "ubuntu/images/hvm-ssd*/ubuntu-noble-24.04-${var.arch == "x86_64" ? "amd64" : "arm64"}-server-*"
+    name                = "ubuntu/images/hvm-ssd*/ubuntu-${var.os_distro == "ubuntu2604" ? "resolute-26.04" : "noble-24.04"}-${var.arch == "x86_64" ? "amd64" : "arm64"}-server-*"
     virtualization-type = "hvm"
   }
   most_recent = true
@@ -94,19 +95,23 @@ locals {
   os_distro_name = {
     amazonlinux2023 = "Amazon Linux 2023"
     ubuntu2404      = "Ubuntu 24.04"
+    ubuntu2604      = "Ubuntu 26.04"
   }
   distro_source_ami = {
     amazonlinux2023 = data.amazon-ami.al2023.id
     ubuntu2404      = data.amazon-ami.ubuntu.id
+    ubuntu2604      = data.amazon-ami.ubuntu.id
   }
   ssh_username = {
     amazonlinux2023 = "ec2-user"
     ubuntu2404      = "ubuntu"
+    ubuntu2604      = "ubuntu"
   }
   # Ubuntu root volume is /dev/sda1; AL2023 is /dev/xvda
   root_device_name = {
     amazonlinux2023 = "/dev/xvda"
     ubuntu2404      = "/dev/sda1"
+    ubuntu2604      = "/dev/sda1"
   }
 
   source_ami = local.is_cis ? var.cis_source_ami : local.distro_source_ami[var.os_distro]

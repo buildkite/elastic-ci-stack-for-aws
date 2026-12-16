@@ -70,14 +70,15 @@ The AMIs use hybrid post-quantum key exchange where the operating system support
 |---|---|---|
 | Amazon Linux 2023 | ML-KEM | ML-KEM in OpenSSL, GnuTLS and NSS |
 | Ubuntu 24.04 LTS | sntrup761 | None. OpenSSL 3.0 has no ML-KEM. |
+| Ubuntu 26.04 LTS | ML-KEM | ML-KEM in OpenSSL |
 | Windows Server 2025 | ML-KEM (Git for Windows OpenSSH) | ML-KEM in Schannel |
 | Windows Server 2022 | ML-KEM (Git for Windows OpenSSH) | None. Schannel has no ML-KEM. |
 
-The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html). The Windows Server 2025 AMIs enable the `x25519_mlkem768` Schannel TLS group. Git for Windows uses Schannel for HTTPS, so this also covers git over HTTPS.
+The Amazon Linux 2023 AMIs enable the `PQ` [crypto policy sub-policy](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html). The Windows Server 2025 AMIs enable the `x25519_mlkem768` Schannel TLS group. Git for Windows uses Schannel for HTTPS, so this also covers git over HTTPS. The Ubuntu 26.04 LTS AMIs need no configuration: OpenSSH 10.2 and OpenSSL 3.5 use ML-KEM by default.
 
 The hybrid key share makes the TLS ClientHello larger. Some older proxies and TLS-inspecting firewalls fail on it. If your instances run behind one, set the `EnablePostQuantumKeyExchange` parameter to `false`. Instances then turn post-quantum key exchange off at boot, before they download anything.
 
-This parameter only reverts the operating system settings above. The AWS CLI bundles its own OpenSSL and sends an ML-KEM key share whatever this parameter is set to. The stack uses the AWS CLI to read the agent token from SSM and to fetch `s3://` URLs. If your proxy fails on that traffic, give your instances a path to AWS that skips the proxy, such as VPC endpoints for SSM and S3.
+This parameter only reverts the Amazon Linux 2023 and Windows Server 2025 settings above. It does not change Ubuntu 26.04 LTS, which keeps its ML-KEM defaults. The AWS CLI bundles its own OpenSSL and sends an ML-KEM key share whatever this parameter is set to. The stack uses the AWS CLI to read the agent token from SSM and to fetch `s3://` URLs. If your proxy fails on that traffic, give your instances a path to AWS that skips the proxy, such as VPC endpoints for SSM and S3.
 
 ## Experimental Resource Limits
 
@@ -253,8 +254,10 @@ This will create AMIs for the following platforms in your account's `us-east-1` 
 
 - Linux (64-bit x86)
 - Linux (64-bit Arm)
-- Ubuntu (64-bit x86)
-- Ubuntu (64-bit Arm)
+- Ubuntu 24.04 (64-bit x86)
+- Ubuntu 24.04 (64-bit Arm)
+- Ubuntu 26.04 (64-bit x86)
+- Ubuntu 26.04 (64-bit Arm)
 - Windows Server 2022 (64-bit x86)
 - Windows Server 2025 (64-bit x86)
 
@@ -271,11 +274,17 @@ make packer-base-linux-arm64.output packer-linux-arm64.output
 make packer-base-linux-amd64.output packer-linux-amd64.output \
      packer-base-linux-arm64.output packer-linux-arm64.output
 
-# Ubuntu amd64 (x86_64)
+# Ubuntu 24.04 amd64 (x86_64)
 make packer-base-ubuntu2404-amd64.output packer-ubuntu2404-amd64.output
 
-# Ubuntu arm64
+# Ubuntu 24.04 arm64
 make packer-base-ubuntu2404-arm64.output packer-ubuntu2404-arm64.output
+
+# Ubuntu 26.04 amd64 (x86_64)
+make packer-base-ubuntu2604-amd64.output packer-ubuntu2604-amd64.output
+
+# Ubuntu 26.04 arm64
+make packer-base-ubuntu2604-arm64.output packer-ubuntu2604-arm64.output
 
 # Windows Server 2022
 make packer-base-windows-amd64.output packer-windows-amd64.output
@@ -379,11 +388,22 @@ Buildkite builds and deploys the following AMIs to all our supported regions:
 - Amazon Linux 2023 (64-bit Arm)
 - Ubuntu 24.04 LTS (64-bit x86)
 - Ubuntu 24.04 LTS (64-bit Arm)
+- Ubuntu 26.04 LTS (64-bit x86)
+- Ubuntu 26.04 LTS (64-bit Arm)
 - Windows Server 2022 (64-bit x86)
 - Windows Server 2025 (64-bit x86)
 
-Amazon Linux 2023 is the default for Linux instances. To run Ubuntu 24.04 LTS
-instead, set the `LinuxDistribution` parameter to `ubuntu2404`.
+Amazon Linux 2023 is the default for Linux instances. To run Ubuntu instead, set
+the `LinuxDistribution` parameter to `ubuntu2404` for Ubuntu 24.04 LTS or
+`ubuntu2604` for Ubuntu 26.04 LTS.
+
+Ubuntu 26.04 LTS x86 images are built for the x86-64-v3 microarchitecture level,
+so Canonical does not support them on the previous generation M1, M2, M3, M4, C1,
+C3, C4, R3, R4, I2, G3, P2, P3 and P3dn instance families (see the
+[Ubuntu 26.04 LTS release notes](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/#amazon-web-services-aws)).
+Ubuntu 26.04 LTS also replaces `sudo` with `sudo-rs` and most GNU core utilities
+with their Rust implementations, so test build scripts and any
+`BuildkiteAdditionalSudoPermissions` rules before moving a queue to it.
 
 Windows Server 2022 is the default for Windows instances. To run Windows Server 2025
 instead, set the `WindowsServerVersion` parameter to `2025`. The Windows Server 2025

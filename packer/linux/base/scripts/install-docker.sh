@@ -14,7 +14,7 @@ case "${OS_DISTRO}" in
 amazonlinux2023)
   pkg_install docker
   ;;
-ubuntu2404)
+ubuntu2404 | ubuntu2604)
   # docker.io is Ubuntu's packaged engine; buildx/compose plugins are added below.
   pkg_install docker.io
   ;;

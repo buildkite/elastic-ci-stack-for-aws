@@ -19,9 +19,9 @@ instance_os="$os"
 linux_distribution="amazonlinux2023"
 windows_server_version="2022"
 case "$os" in
-ubuntu2404)
+ubuntu2404 | ubuntu2604)
   instance_os="linux"
-  linux_distribution="ubuntu2404"
+  linux_distribution="$os"
   ;;
 windows2025)
   instance_os="windows"

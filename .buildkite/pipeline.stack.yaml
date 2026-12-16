@@ -473,6 +473,135 @@ steps:
         plugins:
           - *aws_role_plugin
 
+  - group: ":ubuntu: 26.04 AMD64"
+    if_changed: *if_changed_test_linux
+    steps:
+      - id: "packer-ubuntu2604-amd64"
+        name: ":packer: :ubuntu: 26.04 AMD64"
+        command: .buildkite/steps/packer.sh ubuntu2604 amd64
+        timeout_in_minutes: 60
+        env:
+          AMI_PUBLIC: true
+        retry: { automatic: { limit: 3 } }
+        agents:
+          queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+        if_changed: *if_changed_stack_linux
+        depends_on:
+          - "packer-base-ubuntu2604-amd64"
+        plugins:
+          - *aws_role_plugin
+
+      - id: "launch-ubuntu2604-amd64"
+        name: ":cloudformation: :ubuntu: 26.04 AMD64 Launch"
+        command:
+          - .buildkite/steps/ensure_ami_metadata.py ubuntu2604 amd64
+          - .buildkite/steps/launch.sh ubuntu2604 amd64
+        timeout_in_minutes: 75
+        retry: { automatic: { limit: 3 } }
+        # Ubuntu's image is larger than AL2023: the 10GB test default leaves under the
+        # 5GiB docker-low-disk-gc cutoff free, which marks the fresh instance unhealthy.
+        env:
+          ROOT_VOLUME_SIZE: "20"
+        agents:
+          queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+        artifact_paths: "build/aws-stack.yml"
+        depends_on:
+          - "packer-ubuntu2604-amd64"
+          - "deploy-service-role-stack"
+        plugins:
+          - *aws_role_plugin
+
+      - id: "test-ubuntu2604-amd64"
+        name: ":cloudformation: :ubuntu: 26.04 AMD64 Test"
+        command:
+          - aws --version
+          - jq --version
+          - git --version
+          - sudo goss -g goss.ubuntu2604.yaml validate --format documentation
+        retry: { automatic: { limit: 3 } }
+        timeout_in_minutes: 5
+        agents:
+          stack: "buildkite-aws-stack-test-ubuntu2604-amd64-${BUILDKITE_BUILD_NUMBER}"
+          queue: "testqueue-ubuntu2604-amd64-${BUILDKITE_BUILD_NUMBER}"
+        depends_on:
+          - "launch-ubuntu2604-amd64"
+
+      - id: "delete-ubuntu2604-amd64"
+        name: ":cloudformation: :ubuntu: 26.04 AMD64 Delete"
+        command: .buildkite/steps/delete.sh ubuntu2604 amd64
+        timeout_in_minutes: 75
+        allow_dependency_failure: true
+        agents:
+          queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+        depends_on:
+          - "test-ubuntu2604-amd64"
+        plugins:
+          - *aws_role_plugin
+
+  - group: ":ubuntu: 26.04 ARM64"
+    if_changed: *if_changed_test_linux
+    steps:
+      - id: "packer-ubuntu2604-arm64"
+        name: ":packer: :ubuntu: 26.04 ARM64"
+        command: .buildkite/steps/packer.sh ubuntu2604 arm64
+        timeout_in_minutes: 60
+        env:
+          AMI_PUBLIC: true
+        retry: { automatic: { limit: 3 } }
+        agents:
+          queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+        if_changed: *if_changed_stack_linux
+        depends_on:
+          - "packer-base-ubuntu2604-arm64"
+        plugins:
+          - *aws_role_plugin
+
+      - id: "launch-ubuntu2604-arm64"
+        name: ":cloudformation: :ubuntu: 26.04 ARM64 Launch"
+        command:
+          - .buildkite/steps/ensure_ami_metadata.py ubuntu2604 arm64
+          - .buildkite/steps/launch.sh ubuntu2604 arm64
+        timeout_in_minutes: 75
+        # Ubuntu's image is larger than AL2023: the 10GB test default leaves under the
+        # 5GiB docker-low-disk-gc cutoff free, which marks the fresh instance unhealthy.
+        env:
+          ROOT_VOLUME_SIZE: "20"
+        agents:
+          queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+        artifact_paths: "build/aws-stack.yml"
+        depends_on:
+          - "packer-ubuntu2604-arm64"
+          - "deploy-service-role-stack"
+        plugins:
+          - *aws_role_plugin
+
+      - id: "test-ubuntu2604-arm64"
+        name: ":cloudformation: :ubuntu: 26.04 ARM64 Test"
+        command:
+          - aws --version
+          - jq --version
+          - git --version
+          - sudo goss -g goss.ubuntu2604.yaml validate --format documentation
+        retry: { automatic: { limit: 3 } }
+        timeout_in_minutes: 5
+        agents:
+          stack: "buildkite-aws-stack-test-ubuntu2604-arm64-${BUILDKITE_BUILD_NUMBER}"
+          queue: "testqueue-ubuntu2604-arm64-${BUILDKITE_BUILD_NUMBER}"
+        depends_on:
+          - "launch-ubuntu2604-arm64"
+
+      - id: "delete-ubuntu2604-arm64"
+        name: ":cloudformation: :ubuntu: 26.04 ARM64 Delete"
+        command: .buildkite/steps/delete.sh ubuntu2604 arm64
+        timeout_in_minutes: 75
+        allow_dependency_failure: true
+        agents:
+          queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
+        depends_on:
+          - "test-ubuntu2604-arm64"
+        plugins:
+          - *aws_role_plugin
+
   - group: ":linux: AMD64 CIS"
     if_changed: *if_changed_test_linux
     steps:
@@ -550,6 +679,8 @@ steps:
       - "delete-linux-arm64"
       - "delete-ubuntu2404-amd64"
       - "delete-ubuntu2404-arm64"
+      - "delete-ubuntu2604-amd64"
+      - "delete-ubuntu2604-arm64"
       - "delete-linux-amd64-cis"
     plugins:
       - *aws_role_plugin
@@ -563,6 +694,8 @@ steps:
       - .buildkite/steps/ensure_ami_metadata.py windows2025 amd64
       - .buildkite/steps/ensure_ami_metadata.py ubuntu2404 amd64
       - .buildkite/steps/ensure_ami_metadata.py ubuntu2404 arm64
+      - .buildkite/steps/ensure_ami_metadata.py ubuntu2604 amd64
+      - .buildkite/steps/ensure_ami_metadata.py ubuntu2604 arm64
       - .buildkite/steps/copy.sh
     agents:
       queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
@@ -575,6 +708,8 @@ steps:
       - "test-windows2025-amd64"
       - "test-ubuntu2404-amd64"
       - "test-ubuntu2404-arm64"
+      - "test-ubuntu2604-amd64"
+      - "test-ubuntu2604-arm64"
     plugins:
       - *aws_role_plugin
 
