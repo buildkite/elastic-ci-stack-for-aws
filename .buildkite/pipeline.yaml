@@ -57,6 +57,7 @@ steps:
 
       - name: ":broom: Cleanup tests"
         command:
+          - ruby .buildkite/steps/test-ami-retention.rb
           - .buildkite/steps/test-cleanup-scripts.sh
         agents:
           queue: "${BUILDKITE_AGENT_META_DATA_QUEUE}"
