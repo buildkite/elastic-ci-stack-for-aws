@@ -2,6 +2,7 @@
 
 require "bundler/inline"
 require "date"
+require_relative "ami-retention"
 
 gemfile do
   source "https://rubygems.org"
@@ -78,20 +79,8 @@ def deregister_image(client, image, dry_run)
   end
 end
 
-one_year_ago = Time.now - (60 * 60 * 24 * 365)
-
-# Base images and branch builds are kept for less time. Base images are only build inputs,
-# and stack builds launch the latest base for their OS and arch, which keeps it "launched
-# recently". Branch AMIs are for testing, and a recent launch keeps them.
-ninety_days_ago = Time.now - (60 * 60 * 24 * 90)
-
-def base_image?(image)
-  image.name.start_with?("buildkite-base-")
-end
-
-def branch_image?(image)
-  image.tags.any? { |tag| tag.key == "Channel" && tag.value == "branch" }
-end
+now = Time.now
+one_year_ago = now - (60 * 60 * 24 * 365)
 
 # The base family is the name without its timestamp, such as "buildkite-base-linux-arm64".
 # The newest base in each family is kept, in case no build has launched it lately. A family
@@ -153,17 +142,10 @@ all_images.each do |image|
     next
   end
 
-  retention_cutoff = base_image?(image) || branch_image?(image) ? ninety_days_ago : one_year_ago
-
-  if DateTime.parse(image.creation_date).to_time >= retention_cutoff
-    counters[:created_recently] += 1
-    puts "- keep (created recently)\n\n"
-    next
-  end
-
-  if image.last_launched_time && DateTime.parse(image.last_launched_time).to_time >= retention_cutoff
-    counters[:launched_recently] += 1
-    puts "- keep (launched recently)\n\n"
+  activity = recent_activity(image, now)
+  if activity
+    counters[activity] += 1
+    puts "- keep (#{activity.to_s.tr('_', ' ')})\n\n"
     next
   end
 
