@@ -62,6 +62,14 @@ If you want to explicitly specify which actions CloudFormation can perform on yo
 aws cloudformation deploy --template-file templates/service-role.yml --stack-name buildkite-elastic-ci-stack-service-role --region us-east-1 --capabilities CAPABILITY_IAM
 ```
 
+### Limiting ECR pull-through cache permissions
+
+If `ECRAccessPolicy` is `readonly-pullthrough` or `poweruser-pullthrough`, set `ECRPullThroughRepositoryPrefix` to limit cache population to one namespace in the stack's AWS account and Region. For example, `docker-hub` includes `docker-hub/library/alpine` but excludes `docker-hub-private/library/alpine`. Leave the prefix empty to keep access to all repositories.
+
+This setting only limits the inline cache permissions on the agent role that the stack creates. Other policies can still allow agents to read cached images or push images outside the namespace. Allow time for IAM changes to propagate after updating the stack.
+
+For multiple namespaces, set `ECRAccessPolicy` to `readonly` or `poweruser` instead. Use `ManagedPolicyARNs` to attach a customer-managed policy that grants `ecr:CreateRepository`, `ecr:BatchImportUpstreamImage`, and `ecr:GetImageCopyStatus` on the repository ARNs for those namespaces.
+
 ### Post-quantum key exchange
 
 The AMIs use hybrid post-quantum key exchange where the operating system supports it. Classical algorithms stay enabled for peers without post-quantum support.
