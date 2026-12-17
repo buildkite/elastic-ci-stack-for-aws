@@ -2061,10 +2061,6 @@ Resources:
                     - ecr:CreateRepository
                     - ecr:BatchImportUpstreamImage
                     - ecr:GetImageCopyStatus
-                    - ecr:InitiateLayerUpload
-                    - ecr:UploadLayerPart
-                    - ecr:CompleteLayerUpload
-                    - ecr:PutImage
                   Resource: "*"
           - !Ref 'AWS::NoValue'
         - !If
