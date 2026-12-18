@@ -188,6 +188,7 @@ Metadata:
           default: Docker Registry Configuration
         Parameters:
         - ECRAccessPolicy
+        - ECRPullThroughRepositoryPrefix
 
       - Label:
           default: Plugin Configuration
@@ -972,6 +973,16 @@ Parameters:
       - full
     Default: "none"
 
+  ECRPullThroughRepositoryPrefix:
+    Type: String
+    Default: ""
+    Description: >
+      Limits the agent role's inline ECR pull-through cache permissions to one repository namespace in this account and Region.
+      Leave empty for all repositories. Does not restrict managed policies.
+    MaxLength: 254
+    AllowedPattern: '^([a-z0-9]+(([./]|__?|-+)[a-z0-9]+)*)?$'
+    ConstraintDescription: Use one repository namespace, such as docker-hub or public/ghcr, without wildcards or a trailing slash.
+
   AssociatePublicIpAddress:
     Type: String
     Description: >
@@ -1538,6 +1549,9 @@ Conditions:
         - !Equals [ !Ref ECRAccessPolicy, "readonly-pullthrough" ]
         - !Equals [ !Ref ECRAccessPolicy, "poweruser-pullthrough" ]
 
+    HasECRPullThroughRepositoryPrefix:
+      !Not [ !Equals [ !Ref ECRPullThroughRepositoryPrefix, "" ] ]
+
     UseCustomerManagedParameterPath:
       !Not [ !Equals [ !Ref BuildkiteAgentTokenParameterStorePath, "" ] ]
     UseCustomerManagedKeyForParameterStore:
@@ -2061,7 +2075,10 @@ Resources:
                     - ecr:CreateRepository
                     - ecr:BatchImportUpstreamImage
                     - ecr:GetImageCopyStatus
-                  Resource: "*"
+                  Resource: !If
+                    - HasECRPullThroughRepositoryPrefix
+                    - !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${ECRPullThroughRepositoryPrefix}/*
+                    - "*"
           - !Ref 'AWS::NoValue'
         - !If
           - HasPipelineSigningKMSKey
