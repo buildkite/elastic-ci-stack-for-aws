@@ -450,7 +450,10 @@ Parameters:
     Default: "false"
 
   BuildkiteTerminateInstanceOnDiskFull:
-    Description: Set to 'true' to terminate the instance when disk space is critically low (default is to exit job with code 1).
+    Description: >-
+      Set to 'true' to terminate the instance when job hooks cannot recover sufficient disk space.
+      Defaults to 'false', which exits the job with code 1. Scheduled Docker cleanup may still
+      trigger instance replacement regardless of this setting.
     Type: String
     AllowedValues:
       - "true"
