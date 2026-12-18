@@ -113,14 +113,27 @@ else
   echo Instance storage not configured.
 fi
 
+# CloudFormation accepts days, but Docker's duration parser only goes up to hours.
+prune_until=${DOCKER_PRUNE_UNTIL:-4h}
+while [[ $prune_until =~ ([0-9]+)d ]]; do
+  hours=$((10#${BASH_REMATCH[1]} * 24))
+  prune_until=${prune_until/${BASH_REMATCH[0]}/${hours}h}
+done
+
+cat >/etc/docker-gc.env <<EOF
+DOCKER_PRUNE_UNTIL=$prune_until
+DISK_MIN_AVAILABLE=${DISK_MIN_AVAILABLE:-5242880}
+DISK_MIN_INODES=${DISK_MIN_INODES:-250000}
+EOF
+
 echo Cleaning up docker images...
 systemctl start docker-low-disk-gc.service
 
-echo Enabling docker-gc timers...
-systemctl enable docker-gc.timer docker-low-disk-gc.timer
-
 echo Restarting docker daemon...
 systemctl restart docker
+
+echo Enabling docker-gc timers...
+systemctl enable --now docker-gc.timer docker-low-disk-gc.timer
 
 # docker-binfmt can dependency-fail if Docker's initial boot start races with this configuration.
 # Starting it here is a no-op when it is already active and retries it after Docker recovers.

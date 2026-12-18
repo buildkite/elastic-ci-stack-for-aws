@@ -175,6 +175,15 @@ Metadata:
         - EnableDockerExperimental
 
       - Label:
+          default: Docker Cleanup (Linux)
+        Parameters:
+        - DockerPruneUntil
+        - DiskMinAvailable
+        - DiskMinInodes
+        - EnablePreExitDiskCleanup
+        - DockerBuilderPruneEnabled
+
+      - Label:
           default: Docker Networking Configuration
         Parameters:
         - DockerNetworkingProtocol
@@ -442,7 +451,10 @@ Parameters:
     Default: "false"
 
   BuildkiteTerminateInstanceOnDiskFull:
-    Description: Set to 'true' to terminate the instance when disk space is critically low (default is to exit job with code 1).
+    Description: >-
+      Set to 'true' to terminate the instance when job hooks cannot recover sufficient disk space.
+      Defaults to 'false', which exits the job with code 1. Scheduled Docker cleanup may still
+      trigger instance replacement regardless of this setting.
     Type: String
     AllowedValues:
       - "true"
@@ -1103,10 +1115,28 @@ Parameters:
       - "false"
     Default: "false"
 
+  DiskMinAvailable:
+    Type: String
+    Description: >
+      Minimum free space in KiB on the Linux Docker data filesystem (default 5 GiB).
+      If cleanup cannot free enough space at startup or during hourly checks, Auto Scaling can replace the instance.
+    Default: "5242880"
+    MaxLength: 18
+    AllowedPattern: "^(0|[1-9][0-9]*)$"
+
+  DiskMinInodes:
+    Type: String
+    Description: >
+      Minimum number of free inodes on the Linux Docker data filesystem.
+      If cleanup cannot free enough inodes at startup or during hourly checks, Auto Scaling can replace the instance.
+    Default: "250000"
+    MaxLength: 18
+    AllowedPattern: "^(0|[1-9][0-9]*)$"
+
   DockerPruneUntil:
     Type: String
     Description: >
-      Retention period for Docker images and build cache during garbage collection.
+      Retention period for Docker resources during hourly cleanup and agent hook cleanup on Linux.
       Docker will delete resources older than this threshold, keeping resources created within this timeframe.
       Accepts duration strings like '30m' (30 minutes), '4h' (4 hours), '1h30m' (1.5 hours), '7d' (7 days).
       Default 4h means resources older than 4 hours will be pruned.
@@ -1128,8 +1158,8 @@ Parameters:
   DockerBuilderPruneEnabled:
     Type: String
     Description: >
-      Controls whether Docker builder cache is pruned during garbage collection.
-      When enabled, Docker builder cache will run after Docker image pruning.
+      When enabled, Linux agent hooks prune the Docker build cache after pruning images.
+      Startup and hourly low-disk cleanup prune the build cache regardless of this setting.
     AllowedValues:
       - "true"
       - "false"
@@ -2622,6 +2652,8 @@ Resources:
                   DOCKER_USERNS_REMAP=${EnableDockerUserNamespaceRemap} \
                   DOCKER_EXPERIMENTAL=${EnableDockerExperimental} \
                   DOCKER_PRUNE_UNTIL=${DockerPruneUntil} \
+                  DISK_MIN_AVAILABLE=${DiskMinAvailable} \
+                  DISK_MIN_INODES=${DiskMinInodes} \
                   ENABLE_PRE_EXIT_DISK_CLEANUP=${EnablePreExitDiskCleanup} \
                   DOCKER_BUILDER_PRUNE_ENABLED=${DockerBuilderPruneEnabled} \
                   DOCKER_NETWORKING_PROTOCOL=${DockerNetworkingProtocol} \

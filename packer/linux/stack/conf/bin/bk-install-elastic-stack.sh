@@ -334,6 +334,10 @@ EOF
 
 # Step 2: Populate the default variable values.  This time, we append to the file, and allow
 # variable substitution.
+if [[ -f /etc/docker-gc.env ]]; then
+  # shellcheck source=/dev/null
+  source /etc/docker-gc.env
+fi
 echo Writing Phase 2/2 for /var/lib/buildkite-agent/cfn-env helper function...
 cat <<EOF >>/var/lib/buildkite-agent/cfn-env
 
@@ -353,6 +357,8 @@ set_always         "BUILDKITE_DOCKER_EXPERIMENTAL" "$DOCKER_EXPERIMENTAL"
 set_always         "DOCKER_USERNS_REMAP" "$DOCKER_USERNS_REMAP"
 set_always         "ENABLE_PRE_EXIT_DISK_CLEANUP" "$ENABLE_PRE_EXIT_DISK_CLEANUP"
 set_always         "DOCKER_PRUNE_UNTIL" "$DOCKER_PRUNE_UNTIL"
+set_unless_present "DISK_MIN_AVAILABLE" "${DISK_MIN_AVAILABLE:-5242880}"
+set_unless_present "DISK_MIN_INODES" "${DISK_MIN_INODES:-250000}"
 set_always         "DOCKER_BUILDER_PRUNE_ENABLED" "$DOCKER_BUILDER_PRUNE_ENABLED"
 set_always         "DOCKER_VERSION" "$DOCKER_VERSION"
 set_always         "PLUGINS_ENABLED" "${PLUGINS_ENABLED[*]-}"
