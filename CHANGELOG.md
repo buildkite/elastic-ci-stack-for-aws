@@ -4,6 +4,41 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v7.20.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.20.0) (2026-12-18)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.19.0...v7.20.0)
+
+### Added
+- Add Ubuntu 26.04 LTS for AMD64 and ARM64. Set `LinuxDistribution` to `ubuntu2604`. AMD64 instances need x86-64-v3 support [#2066](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2066) (@dahtey-bk)
+
+### Changed
+- Update Buildkite Agent from v4.22.0 to v4.23.0 on Linux and Windows [#2070](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2070) (@renovate[bot])
+
+### Security
+- Disable kernel TLS on Linux AMIs to mitigate CVE-2026-145930 (Dirty Wrap) [#2073](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2073) (@scadu)
+- Remove ECR push permissions from the `readonly-pullthrough` policy [#2069](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2069) (@petetomasik)
+- Amazon Linux 2023 booted kernels: AMD64 `6.12.120-145.219.amzn2023.x86_64`; ARM64 `6.12.120-145.219.amzn2023.aarch64`.
+
+### Internal
+- Clean up inactive AMIs after 60 days for `main` builds and 30 days for branch builds [#2071](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2071) (@petetomasik)
+
+<details>
+<summary><h3>Agent Changelog (v4.23.0)</h3></summary>
+
+### [v4.23.0](https://github.com/buildkite/agent/releases/tag/v4.23.0)
+
+#### What's Changed
+
+##### ✨ Added
+* Add `buildkite-agent api request-token` to exchange an OIDC token for a short-lived Buildkite API access token by @himalb001 in https://github.com/buildkite/agent/pull/4832
+* Add `buildkite-agent image optimize` for custom agent images on Linux Buildkite hosted agents by @CerealBoy in https://github.com/buildkite/agent/pull/4817
+
+##### 🔧 Changed
+* Log the absolute config file path at `INFO` in `buildkite-agent start` before startup checks run by @moskyb in https://github.com/buildkite/agent/pull/4835
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.22.0...v4.23.0
+
+</details>
+
 ## [v7.19.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.19.0) (2026-12-15)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.18.1...v7.19.0)
 
