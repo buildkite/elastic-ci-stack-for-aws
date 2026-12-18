@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v6.71.11](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v6.71.11) (2026-12-18)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v6.71.10...v6.71.11)
+
+### Changed
+- Tag only GitHub release AMIs `IsReleased=true` and add a `Channel` tag (`release`, `main`, or `branch`) [#2047](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2047) (@petetomasik)
+- Apply AMI tags to the underlying EBS snapshots when tagging or copying AMIs [#2049](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2049) (@petetomasik)
+
+### Fixed
+- Fix the agent version tag on Linux AMD64 AMIs [#1996](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/1996) (@scadu)
+- Retry Chocolatey installs after transient failures in Windows image builds [#1997](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/1997) (@scadu)
+
+### Security
+- Disable kernel TLS on Linux AMIs to mitigate CVE-2026-145930 (Dirty Wrap) [#2074](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2074) (@scadu)
+- Refresh Linux image packages during final AMI builds and update release-locked Amazon Linux 2023 kernels for CVE-2026-98432 [#2036](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2036) (@petetomasik)
+
+### Internal
+- Fall back to v6 AMIs when CI skips an image build [#2043](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2043) (@scadu)
+- Extend the v6 fallback to CIS AMIs and pin `shfmt` [#2045](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2045) (@scadu)
+- Keep each build's CloudFormation service role until all its test stacks are deleted [#2042](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2042) (@scadu)
+
 ## [v7.20.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.20.0) (2026-12-18)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.19.0...v7.20.0)
 
