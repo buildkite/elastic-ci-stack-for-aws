@@ -115,6 +115,14 @@ process:
     running: true
 
 command:
+  modprobe -n -v tls:
+    exit-status: 0
+    stdout:
+    - /^install \/bin\/false\s*$/
+
+  test ! -d /sys/module/tls:
+    exit-status: 0
+
   python3 /usr/local/share/buildkite-trust/check-trust.py:
     exit-status: 0
 
