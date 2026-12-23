@@ -4,6 +4,71 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v7.21.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.21.0) (2026-12-23)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.20.0...v7.21.0)
+
+### Added
+- Set `ECRPullThroughRepositoryPrefix` to limit the agent role's inline ECR pull-through cache permissions to one repository namespace [#2072](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2072) (@petetomasik)
+- Set `DiskMinAvailable` and `DiskMinInodes` to control how much free space and how many free inodes trigger Docker cleanup on Linux [#2068](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2068) (@petetomasik)
+
+### Changed
+- Update Buildkite Agent from v4.23.0 to v4.24.0 on Linux and Windows [#2077](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2077) (@renovate[bot])
+
+### Fixed
+- Apply `DockerPruneUntil` to hourly Docker cleanup and agent hooks on Linux, including durations in days [#2068](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2068) (@petetomasik)
+
+### Security
+- Amazon Linux 2023 booted kernels: AMD64 `6.12.120-145.220.amzn2023.x86_64`; ARM64 `6.12.120-145.220.amzn2023.aarch64`.
+
+<details>
+<summary><h3>Agent Changelog (v4.24.0)</h3></summary>
+
+### [v4.24.0](https://github.com/buildkite/agent/releases/tag/v4.24.0)
+
+🎄🏖️☀️ Happy holidays from the Buildkite Agent team!
+
+A huge thank you to everyone who's contributed code, reported bugs, suggested improvements or just put the agent through its paces this year. We hope you get some well-earned downtime over the break, even if your agents don't.
+
+See you in 2027! 💚
+
+#### What's Changed
+
+##### 🔒 Security
+
+* Reject path traversal in SSH and local repository paths when `--allowed-repositories` is configured by @moskyb in [#4873](https://github.com/buildkite/agent/pull/4873)
+
+##### ✨ Added
+
+* Set S3 object tags, GCS object contexts or Azure blob index tags with `buildkite-agent artifact upload --object-attributes` by @tomowatt in [#4690](https://github.com/buildkite/agent/pull/4690)
+* Register agents using OIDC tokens instead of agent tokens with `buildkite-agent start --workload-identity-source` (currently in private preview at time of writing) by @moskyb in [#4806](https://github.com/buildkite/agent/pull/4806) and [#4849](https://github.com/buildkite/agent/pull/4849)
+* Sign pipelines with HashiCorp Vault Transit using `--signing-vault-transit-key` by @tomowatt in [#4701](https://github.com/buildkite/agent/pull/4701)
+* Report job timings to Buildkite when requested, including job phases, hooks, checkout details, program status events and the start time and duration of each agent cleanup operation by @zero51 in [#4764](https://github.com/buildkite/agent/pull/4764), [#4766](https://github.com/buildkite/agent/pull/4766), [#4769](https://github.com/buildkite/agent/pull/4769), [#4840](https://github.com/buildkite/agent/pull/4840), [#4841](https://github.com/buildkite/agent/pull/4841), [#4845](https://github.com/buildkite/agent/pull/4845) and [#4877](https://github.com/buildkite/agent/pull/4877)
+
+##### 🐛 Fixed
+
+* Skip Git credential setup when bootstrap excludes the checkout phase, allowing command containers to run without Git installed by @zhming0 in [#4871](https://github.com/buildkite/agent/pull/4871)
+* Reject plugin versions that Git could interpret as options or file paths by @isaacsu in [#4850](https://github.com/buildkite/agent/pull/4850)
+
+##### 🔧 Changed
+
+* Show command-specific flags first in CLI help by @moskyb in [#4839](https://github.com/buildkite/agent/pull/4839)
+* Export OTLP job logs in batches so slow collectors don't block job output by @catkins in [#4844](https://github.com/buildkite/agent/pull/4844)
+
+##### 🏠 Internal
+
+* Stop label changes from keeping stale issues open by @moskyb in [#4846](https://github.com/buildkite/agent/pull/4846)
+* Restore Dependabot auto-merge with `pull_request` by @moskyb in [#4847](https://github.com/buildkite/agent/pull/4847)
+* Fix a typo in the README by @ToBeUnkn0wn in [#4872](https://github.com/buildkite/agent/pull/4872)
+* Dependency updates by @dependabot[bot] in [#4788](https://github.com/buildkite/agent/pull/4788), [#4819](https://github.com/buildkite/agent/pull/4819), [#4820](https://github.com/buildkite/agent/pull/4820), [#4821](https://github.com/buildkite/agent/pull/4821), [#4822](https://github.com/buildkite/agent/pull/4822), [#4824](https://github.com/buildkite/agent/pull/4824), [#4851](https://github.com/buildkite/agent/pull/4851), [#4853](https://github.com/buildkite/agent/pull/4853), [#4860](https://github.com/buildkite/agent/pull/4860) and [#4862](https://github.com/buildkite/agent/pull/4862)
+
+#### New Contributors
+
+* @ToBeUnkn0wn made their first contribution in [#4872](https://github.com/buildkite/agent/pull/4872)
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v4.23.0...v4.24.0
+
+</details>
+
 ## [v6.71.11](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v6.71.11) (2026-12-18)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v6.71.10...v6.71.11)
 
