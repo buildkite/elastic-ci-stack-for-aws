@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
+## [v6.71.12](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v6.71.12) (2026-12-23)
+[Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v6.71.11...v6.71.12)
+
+### Changed
+- Update the Buildkite Agent from v3.138.3 to v3.138.4 on Linux and Windows [#2078](https://github.com/buildkite/elastic-ci-stack-for-aws/pull/2078) (@renovate[bot])
+
+<details>
+<summary><h3>Agent Changelog (v3.138.4)</h3></summary>
+
+### [v3.138.4](https://github.com/buildkite/agent/releases/tag/v3.138.4)
+
+#### What's Changed
+
+##### 🔒 Security
+
+* Reject path traversal in SSH, HTTP(S) and local repository paths when `--allowed-repositories` is configured by @moskyb in [#4874](https://github.com/buildkite/agent/pull/4874)
+* Warn when generating EdDSA keys or using EdDSA, ES256 or RSA keys below 3072 bits for signing or verification by @moskyb in [#4879](https://github.com/buildkite/agent/pull/4879)
+* Sign pipelines with P-384 (ES384) and P-521 (ES512) keys using `--signing-aws-kms-key` by @moskyb in [#4880](https://github.com/buildkite/agent/pull/4880)
+
+##### 🏠 Internal
+
+* Keep v3 builds on Go 1.26 to preserve macOS 12 support by @moskyb in [#4878](https://github.com/buildkite/agent/pull/4878) (reverts the dependency update in [#4870](https://github.com/buildkite/agent/pull/4870))
+* Restore Dependabot auto-merge for v3 by @moskyb in [#4848](https://github.com/buildkite/agent/pull/4848)
+* Dependency updates by @dependabot[bot] in [#4583](https://github.com/buildkite/agent/pull/4583), [#4602](https://github.com/buildkite/agent/pull/4602), [#4636](https://github.com/buildkite/agent/pull/4636), [#4637](https://github.com/buildkite/agent/pull/4637), [#4639](https://github.com/buildkite/agent/pull/4639), [#4654](https://github.com/buildkite/agent/pull/4654), [#4655](https://github.com/buildkite/agent/pull/4655), [#4662](https://github.com/buildkite/agent/pull/4662), [#4664](https://github.com/buildkite/agent/pull/4664), [#4666](https://github.com/buildkite/agent/pull/4666), [#4679](https://github.com/buildkite/agent/pull/4679), [#4680](https://github.com/buildkite/agent/pull/4680), [#4683](https://github.com/buildkite/agent/pull/4683), [#4685](https://github.com/buildkite/agent/pull/4685), [#4713](https://github.com/buildkite/agent/pull/4713), [#4784](https://github.com/buildkite/agent/pull/4784), [#4785](https://github.com/buildkite/agent/pull/4785), [#4825](https://github.com/buildkite/agent/pull/4825), [#4826](https://github.com/buildkite/agent/pull/4826), [#4827](https://github.com/buildkite/agent/pull/4827), [#4855](https://github.com/buildkite/agent/pull/4855), [#4857](https://github.com/buildkite/agent/pull/4857), [#4866](https://github.com/buildkite/agent/pull/4866) and [#4868](https://github.com/buildkite/agent/pull/4868)
+
+**Full Changelog**: https://github.com/buildkite/agent/compare/v3.138.3...v3.138.4
+
+</details>
+
 ## [v7.21.0](https://github.com/buildkite/elastic-ci-stack-for-aws/tree/v7.21.0) (2026-12-23)
 [Full Changelog](https://github.com/buildkite/elastic-ci-stack-for-aws/compare/v7.20.0...v7.21.0)
 
