@@ -4,7 +4,7 @@
 
 # Core Tools
 export AWS_CLI_LINUX_VERSION="2.42.7"
-export SESSION_MANAGER_PLUGIN_VERSION="1.2.896.0"
+export SESSION_MANAGER_PLUGIN_VERSION="1.2.936.0"
 
 # Development Tools
 export GIT_LFS_VERSION="3.8.1"
